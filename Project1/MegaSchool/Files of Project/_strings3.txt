@@ -1,0 +1,69 @@
+﻿=== lang CSS 2005-2056 ===
+        /* Language Switcher CSS */
+        .lang-selector-container {
+            position: relative;
+            display: inline-block;
+        }
+
+        .lang-btn {
+            background: var(--dark-card-hover);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--light);
+            padding: 8px 14px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: var(--transition-fast);
+        }
+
+        .lang-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .lang-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            background: var(--dark-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-lg);
+            min-width: 140px;
+            z-index: 350;
+            overflow: hidden;
+        }
+
+        html[dir="ltr"] .lang-dropdown {
+            right: auto;
+            left: 0;
+        }
+
+        .lang-dropdown.show {
+            display: block;
+            animation: loginIn 0.2s ease;
+        }
+
+        .lang-option {
+
+=== text-align: right count: 2
+=== toLocale / weekday / days[ / months[ usages ===
+3770: function getWeekday(date) {
+3772: return days[new Date(date).getDay()];
+3876: return normalizeSubjectName(name).toLocaleLowerCase();
+4890: const weekday = getWeekday(date);
+4915: existingRecord.weekday = weekday;
+4936: studentId: sid, schoolName: currentUser.schoolName, className: classFilter, date, status, week, weekday, termId: term.termId, termName: term.termName
+5073: title.textContent = `${student?.name || ''} - ${months[month - 1]} ${currentYear}`;
+5285: return { termId, termName: `Term ${new Date().toLocaleString('ar-EG')}`, schoolName, startedAt, status: 'active' };
+5446: <p style="color: var(--light-muted); font-size: 0.9rem;">تاريخ الأرشفة: ${new Date(term.archivedAt).toLocaleDateString('ar')}</p>
+5506: const termName = `الترم ${now.getFullYear()}/${now.getFullYear() + 1} - ${now.toLocaleDateString('ar', { month: 'long' })}`;
+5622: <span>${new Date(c.createdAt).toLocaleDateString('ar')}</span>
+5633: <div class="incident-card-meta">${escapeHTML(i.className || 'عام')} - ${new Date(i.createdAt).toLocaleDateString('ar')}</div>
+6028: <span style="color: var(--light-muted); font-size: 0.85rem;">${new Date(l.timestamp).toLocaleTimeString('ar')}</span>

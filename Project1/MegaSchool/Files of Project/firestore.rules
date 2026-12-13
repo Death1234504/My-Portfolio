@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function centralAdmin() {
+      return signedIn()
+        && profile().active == true
+        && profile().role == 'central_admin'
+        && request.auth.token.role == 'central_admin';
+    }
+
+    function activeSchoolMember(schoolId) {
+      return signedIn()
+        && profile().active == true
+        && profile().schoolId == schoolId
+        && request.auth.token.schoolId == schoolId
+        && request.auth.token.role == profile().role;
+    }
+
+    function schoolManager(schoolId) {
+      return activeSchoolMember(schoolId)
+        && profile().role in ['system_manager', 'administrator'];
+    }
+
+    function teacherForClass(schoolId, classId) {
+      return activeSchoolMember(schoolId)
+        && profile().role == 'teacher'
+        && classId is string
+        && profile().classIds is list
+        && profile().classIds.hasAny([classId]);
+    }
+
+    function parentForStudent(schoolId, studentId) {
+      return activeSchoolMember(schoolId)
+        && profile().role == 'parent'
+        && studentId is int
+        && profile().studentIds is list
+        && profile().studentIds.hasAny([studentId]);
+    }
+
+    function parentCanRead(collectionName, schoolId, data) {
+      return collectionName == 'students'
+          && parentForStudent(schoolId, data.studentId)
+        || collectionName in ['attendance', 'grades', 'achievements', 'examAttempts', 'incidents']
+          && parentForStudent(schoolId, data.studentId)
+        || collectionName in ['classes', 'timetable']
+          && activeSchoolMember(schoolId)
+          && profile().role == 'parent'
+          && profile().classIds is list
+          && data.classId is string
+          && profile().classIds.hasAny([data.classId])
+        || collectionName == 'exams'
+          && data.status == 'published'
+          && activeSchoolMember(schoolId)
+          && profile().role == 'parent'
+        || collectionName == 'subjects'
+          && activeSchoolMember(schoolId)
+          && profile().role == 'parent';
+    }
+
+    function teacherCanRead(collectionName, schoolId, data) {
+      return collectionName in ['schools', 'subjects', 'archivedTerms']
+          && activeSchoolMember(schoolId)
+          && profile().role == 'teacher'
+        || activeSchoolMember(schoolId)
+          && profile().role == 'teacher'
+          && profile().classIds is list
+          && data.classId is string
+          && profile().classIds.hasAny([data.classId]);
+    }
+
+    function teacherCanWrite(collectionName, schoolId, data) {
+      return collectionName in ['attendance', 'grades', 'achievements', 'exams', 'examAttempts', 'incidents', 'messages']
+        && teacherForClass(schoolId, data.classId)
+        && (!data.keys().hasAny(['studentId'])
+          || get(/databases/$(database)/documents/schools/$(schoolId)/students/$(string(data.studentId))).data.schoolId == schoolId
+            && get(/databases/$(database)/documents/schools/$(schoolId)/students/$(string(data.studentId))).data.studentId == data.studentId
+            && get(/databases/$(database)/documents/schools/$(schoolId)/students/$(string(data.studentId))).data.classId == data.classId);
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn()
+        && (request.auth.uid == uid
+          || schoolManager(resource.data.schoolId)
+          || centralAdmin());
+      allow write: if false;
+    }
+
+    match /adminNotifications/{notificationId} {
+      allow read: if centralAdmin();
+      allow update: if centralAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+      allow create, delete: if false;
+    }
+
+    match /schools/{schoolId} {
+      allow read: if activeSchoolMember(schoolId) || centralAdmin();
+      allow create: if schoolManager(schoolId)
+        && request.resource.data.schoolId == schoolId;
+      allow update: if schoolManager(schoolId)
+        && request.resource.data.schoolId == schoolId
+        || centralAdmin()
+          && request.resource.data.schoolId == schoolId;
+      allow delete: if schoolManager(schoolId);
+
+      match /{collectionName}/{documentId} {
+        allow read: if collectionName != 'accounts'
+          && collectionName != 'parentProfiles'
+          && collectionName != 'parentPhoneIndex'
+          && collectionName != 'centralAdmins'
+          && collectionName != 'adminNotifications'
+          && (centralAdmin()
+            || schoolManager(schoolId)
+            || teacherCanRead(collectionName, schoolId, resource.data)
+            || parentCanRead(collectionName, schoolId, resource.data));
+
+        allow create: if collectionName != 'accounts'
+          && collectionName != 'parentProfiles'
+          && collectionName != 'parentPhoneIndex'
+          && collectionName != 'centralAdmins'
+          && collectionName != 'adminNotifications'
+          && (schoolManager(schoolId)
+            || teacherCanWrite(collectionName, schoolId, request.resource.data));
+
+        allow update: if collectionName != 'accounts'
+          && collectionName != 'parentProfiles'
+          && collectionName != 'parentPhoneIndex'
+          && collectionName != 'centralAdmins'
+          && collectionName != 'adminNotifications'
+          && (schoolManager(schoolId)
+            || teacherCanWrite(collectionName, schoolId, request.resource.data));
+
+        allow delete: if collectionName != 'parentPhoneIndex' && schoolManager(schoolId);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

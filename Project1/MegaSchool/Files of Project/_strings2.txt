@@ -1,0 +1,93 @@
+﻿=== JS TEMPLATE INNER TEXTS (unique, no interpolation) ===
+';
+                document.getElementById('calendarTitle').textContent = 'اختر فصل ثم طالب ثم شهر';
+                document.getElementById('calendarGrid').innerHTML = '
+اثنين
+إجمالي الطلاب
+أحد
+اختر الطالب
+اختر الفصل
+اختر الفصل أولاً
+اختر الفصل لعرض الجدول
+اختر الفصل والمادة
+اختر المادة
+آخر الغيابات
+أربعاء
+إرسال
+إغلاق
+الاثنين
+الترم المحفوظ
+الحد الأقصى
+الفصول
+تعديل
+تعيين
+ثلاثاء
+جمعة
+جميع التخصصات
+جميع الطلاب حاضرون
+جميع الفصول
+حاضر
+حذف
+خميس
+سبت
+طالب
+غائب
+غائب اليوم
+لا توجد بيانات
+لا توجد طلاب
+لا توجد طلاب في هذا الفصل
+لا توجد عمليات اليوم
+لا توجد غيابات حديثة
+لا توجد فصول دراسية
+لا توجد مشاكل
+لا توجد معلمين
+لا توجد نتائج
+لا يوجد ترم محفوظ
+نسبة الغياب اليوم
+🖨️ طباعة
+COUNT: 44
+
+=== JS LITERALS WITH INTERPOLATION (need ti) ===
+ ? `<button class="btn btn-secondary btn-small" onclick="assignIncident(${i.id})">تعيين</button>` : 
+ ? `<button class="btn btn-success btn-small" onclick="closeIncident(${i.id})">إغلاق</button>` : 
+${dateStr}: ${record.status === 'present' ? 'حاضر' : 'غائب'}
+${dateStr}: حاضر ${dayInfo.present} - غائب ${dayInfo.absent}
+) ? `<button class="btn btn-danger btn-small" onclick="deleteStudent(${s.studentId})">حذف</button>` : 
+, `تقرير_${currentReportType}_${new Date().toISOString().split(
+<button class="btn btn-secondary btn-small" onclick="event.stopPropagation(); openEditClass(decodeURIComponent('${encodeURIComponent(cls.className).replace(/'/g, '%27')}'))">تعديل</button>
+<option value="${Number(item.id)}" ${item.id === term.id ? 'selected' : ''}>${escapeHTML(item.termName || 'ترم سابق')}</option>
+<p class="more-students" style="text-align:center;color:var(--light-muted);margin-top:10px;">+ ${classStudents.length - 5} طالب</p>
+⚠️ نسبة غياب ${classFilter} اليوم: ${absenceRate}%
+الترم ${now.getFullYear()}/${now.getFullYear() + 1} - ${now.toLocaleDateString('ar', { month: 'long' })}
+الترم الأول ${new Date().getFullYear()}
+الترم الأول ${new Date().getFullYear()} - ${suffix}
+تم تغيير لون الخلفية إلى ${bgType === 'snow' ? 'ثلجي' : bgType === 'mint' ? 'نعناعي' : 'لافندر'}
+تم نسخ ${copiedCount} حصة بنجاح
+نسبة غياب خطيرة - ${className}
+نسبة غياب عالية - ${className}
+COUNT: 17
+
+=== textContent/.text/innerText READS (assignments to vars or comparisons) ===
+
+=== value= ATTR LINE CONTEXTS (HTML) ===
+3352: <option value="رياضيات">رياضيات</option>
+3353: <option value="علوم">علوم</option>
+3354: <option value="لغة عربية">لغة عربية</option>
+3355: <option value="لغة إنجليزية">لغة إنجليزية</option>
+3356: <option value="تاريخ">تاريخ</option>
+3357: <option value="جغرافيا">جغرافيا</option>
+3358: <option value="فيزياء">فيزياء</option>
+3359: <option value="كيمياء">كيمياء</option>
+3360: <option value="أحياء">أحياء</option>
+3361: <option value="تربية الفنية">تربية الفنية</option>
+3362: <option value="التربية الإسلامية">التربية الإسلامية</option>
+3363: <option value="حاسوب">حاسوب</option>
+3392: <option value="رياضيات">رياضيات</option>
+3393: <option value="علوم">علوم</option>
+3394: <option value="لغة عربية">لغة عربية</option>
+3395: <option value="لغة إن��ليزية">لغة إنجليزية</option>
+3396: <option value="تاريخ">تاريخ</option>
+3397: <option value="جغرافيا">جغرافيا</option>
+3398: <option value="فيزياء">فيزياء</option>
+3399: <option value="كيمياء">كيمياء</option>
+3400: <option value="أحياء">أحياء</option>

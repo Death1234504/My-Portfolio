@@ -1,0 +1,150 @@
+﻿=== alert/confirm/toast counts ===
+alert: 1
+confirm: 4
+showToast/showNotification/showAlert: 100
+=== notification/show function definitions ===
+=== lines with showToast( or showNotification( ===
+3844: function showToast(message, type = 'success') {
+3994: async function showNotifications() {
+=== header area (lines 2320-2460) ===
+                    </button>
+                    <button class="btn btn-success" onclick="document.getElementById('backupFileInput').click()" style="flex: 1;">
+                        <span>📂</span> استعادة نسخة
+                    </button>
+                </div>
+
+                <input type="file" id="backupFileInput" accept=".schoolbackup" onchange="handleBackupRestore(this)" style="display: none;">
+
+                <div class="backup-history" style="max-height: 300px; overflow-y: auto;">
+                    <h4 style="margin-bottom: 12px; color: var(--light-muted);">سجل النسخ الاحتياطية</h4>
+                    <div id="backupHistoryList"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('backupRestoreModal')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Excel Import Modal -->
+    <div class="modal-overlay" id="excelImportModal">
+        <div class="modal" style="max-width: 800px; max-height: 90vh;">
+            <div class="modal-header">
+                <h3 id="excelImportTitle">استيراد الحضور من Excel</h3>
+                <button class="modal-close" onclick="closeModal('excelImportModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="excelImportBody">
+                <!-- Step 1: Upload -->
+                <div id="excelImportStep1">
+                    <div class="excel-dropzone" id="excelDropzone" onclick="document.getElementById('excelFileInput').click()">
+                        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" onchange="handleExcelFileSelect(this)" style="display:none;">
+                        <div class="icon">📊</div>
+                        <h3>اسحب ملف Excel هنا أو اضغط للاختيار</h3>
+                        <p>دعم ملفات .xlsx, .xls, .csv</p>
+                    </div>
+                </div>
+
+                <!-- Step 2: Column Mapping -->
+                <div id="excelImportStep2" style="display: none;">
+                    <h4 style="margin-bottom: 16px;">تعيين الأعمدة</h4>
+                    <div class="excel-mapping-card">
+                        <div class="excel-mapping-grid" id="excelMappingGrid"></div>
+                    </div>
+                    <div class="excel-table-container">
+                        <table class="excel-preview-table" id="excelPreviewTable">
+                            <thead id="excelPreviewHead"></thead>
+                            <tbody id="excelPreviewBody"></tbody>
+                        </table>
+                    </div>
+                    <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px;">
+                        <button class="btn btn-secondary" onclick="backToExcelStep1()">رجوع</button>
+                        <button class="btn btn-primary" onclick="proceedToMatching()">متابعة للمطابقة</button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Student Matching -->
+                <div id="excelImportStep3" style="display: none;">
+                    <h4 style="margin-bottom: 16px;">مطابقة الطلاب</h4>
+                    <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                        <span id="matchingStats" style="color: var(--light-muted); font-size: 0.9rem;"></span>
+                    </div>
+                    <div class="excel-table-container" style="max-height: 400px;">
+                        <table class="excel-preview-table" id="matchingTable">
+                            <thead>
+                                <tr>
+                                    <th>صف Excel</th>
+                                    <th>اسم في الملف</th>
+                                    <th>الفصل في الملف</th>
+                                    <th>طالب مطابق</th>
+                                    <th>حالة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="matchingTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px;">
+                        <button class="btn btn-secondary" onclick="backToExcelStep2()">رجوع</button>
+                        <button class="btn btn-primary" onclick="confirmExcelImport()">تأكيد الاستيراد</button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Results -->
+                <div id="excelImportStep4" style="display: none; text-align: center; padding: 40px 20px;">
+                    <div id="importResultIcon" style="font-size: 4rem; margin-bottom: 20px;"></div>
+                    <h3 id="importResultTitle"></h3>
+                    <p id="importResultDetails" style="color: var(--light-muted); margin-bottom: 24px;"></p>
+                    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                        <div style="padding: 16px; background: rgba(16, 185, 129, 0.2); border-radius: var(--radius); min-width: 120px;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--success);" id="resultAdded">0</div>
+                            <div style="font-size: 0.8rem;">مضافة</div>
+                        </div>
+                        <div style="padding: 16px; background: rgba(245, 158, 11, 0.2); border-radius: var(--radius); min-width: 120px;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--warning);" id="resultDuplicates">0</div>
+                            <div style="font-size: 0.8rem;">مكررة</div>
+                        </div>
+                        <div style="padding: 16px; background: rgba(239, 68, 68, 0.2); border-radius: var(--radius); min-width: 120px;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--danger);" id="resultErrors">0</div>
+                            <div style="font-size: 0.8rem;">أخطاء</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="closeModal('excelImportModal')" style="margin-top: 24px;">تم</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Calendar Modal -->
+    <div class="modal-overlay" id="attendanceCalendarModal">
+        <div class="modal" style="max-width: 700px; max-height: 90vh;">
+            <div class="modal-header">
+                <h3 id="attendanceCalTitle">تقويم الحضور</h3>
+                <button class="modal-close" onclick="closeModal('attendanceCalendarModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="filters-bar" style="margin-bottom: 20px;">
+                    <select id="calClassFilter" onchange="renderAttendanceCalendar()" style="flex: 1;">
+                        <option value="">اختر الفصل</option>
+                    </select>
+                    <select id="calStudentFilter" onchange="renderAttendanceCalendar()" style="flex: 1;">
+                        <option value="">اختر الطالب (اختياري)</option>
+                    </select>
+                    <select id="calMonthFilter" onchange="renderAttendanceCalendar()">
+                        <option value="1">يناير</option>
+                        <option value="2">فبراير</option>
+                        <option value="3">مارس</option>
+                        <option value="4">أبريل</option>
+                        <option value="5">مايو</option>
+                        <option value="6">يونيو</option>
+                        <option value="7">يوليو</option>
+                        <option value="8">أغسطس</option>
+                        <option value="9">سبتمبر</option>
+                        <option value="10">أكتوبر</option>
+                        <option value="11">نوفمبر</option>
+                        <option value="12">ديسمبر</option>
+                    </select>
+                </div>
+                <div class="calendar-container" id="attendanceCalendarContainer">
+                    <div class="calendar-header">
+                        <h3 id="attendanceCalMonthTitle">اختر فصل</h3>
+                    </div>
+                    <div class="calendar-grid" id="attendanceCalGrid">

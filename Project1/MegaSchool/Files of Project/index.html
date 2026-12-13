@@ -1,0 +1,2179 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="نظام متكامل لإدارة المدارس والطلاب والمعلمين والحضور والدرجات والتقارير.">
+    <meta name="firebase-app-check-site-key" content="">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <title>نظام إدارة المدارس</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+    <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&family=Segoe+UI:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        body.teacher-role [data-hide-for-teacher] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="bg-base"></div>
+    <div id="global-bg"></div>
+    <div id="bg-overlay"></div>
+    <!-- Animated Background -->
+    <div class="bg-animation">
+        <div class="floating-shapes">
+            <div class="shape"></div>
+            <div class="shape"></div>
+            <div class="shape"></div>
+            <div class="shape"></div>
+        </div>
+    </div>
+
+    <!-- Global Search Overlay -->
+    <div class="modal-overlay" id="globalSearchModal" style="z-index: 2000;">
+        <div class="modal" style="max-width: 700px; max-height: 80vh;">
+            <div class="modal-header">
+                <h3 id="globalSearchTitle">البحث الشامل</h3>
+                <button class="modal-close" onclick="closeModal('globalSearchModal')">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 10px 20px 20px;">
+                <div class="search-box" style="margin-bottom: 20px;">
+                    <input type="text" id="globalSearchInput" placeholder="ابحث في كل مكان..." oninput="performGlobalSearch()" style="font-size: 1.1rem; padding: 16px 20px;">
+                </div>
+                <div id="globalSearchResults" style="max-height: 50vh; overflow-y: auto;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Center -->
+    <div class="modal-overlay" id="notificationCenterModal" style="z-index: 2000;">
+        <div class="modal" style="max-width: 450px; max-height: 80vh;">
+            <div class="modal-header">
+                <h3 id="notifCenterTitle">مركز الإشعارات</h3>
+                <button class="modal-close" onclick="closeModal('notificationCenterModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="notificationCenterBody" style="max-height: 60vh; overflow-y: auto;">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="clearAllNotifications()">مسح الكل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Account menu: available from the header for every signed-in role. -->
+    <div class="modal-overlay" id="accountModal" style="z-index: 2000;">
+        <div class="modal" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3>إعدادات الحساب</h3>
+                <button class="modal-close" onclick="closeModal('accountModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="accountSummary" class="info-grid" style="margin-bottom: 18px;"></div>
+                <h4 style="margin-bottom: 12px;">تغيير كلمة المرور</h4>
+                <div class="form-group"><label>كلمة المرور الحالية</label><input id="currentAccountPassword" type="password" autocomplete="current-password"></div>
+                <div class="form-group"><label>كلمة المرور الجديدة</label><input id="newAccountPassword" type="password" autocomplete="new-password"></div>
+                <div class="form-group"><label>تأكيد كلمة المرور الجديدة</label><input id="confirmAccountPassword" type="password" autocomplete="new-password"></div>
+                <section id="parentNotificationPreferences" style="display:none;">
+                    <h4 style="margin:18px 0 10px;">تفضيلات الإشعارات</h4>
+                    <label class="toggle-row"><input type="checkbox" data-parent-notification="absence" onchange="saveParentNotificationPreferences()"> تنبيهات الحضور والغياب</label>
+                    <label class="toggle-row"><input type="checkbox" data-parent-notification="grade" onchange="saveParentNotificationPreferences()"> نشر الدرجات والنتائج</label>
+                    <label class="toggle-row"><input type="checkbox" data-parent-notification="homework" onchange="saveParentNotificationPreferences()"> الواجبات</label>
+                    <label class="toggle-row"><input type="checkbox" data-parent-notification="message" onchange="saveParentNotificationPreferences()"> الرسائل</label>
+                    <label class="toggle-row"><input type="checkbox" data-parent-notification="schedule" onchange="saveParentNotificationPreferences()"> تغييرات المواعيد</label>
+                </section>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger btn-small" onclick="logout(); closeModal('accountModal')">تسجيل الخروج</button>
+                <button class="btn btn-primary btn-small" onclick="changeCurrentAccountPassword()">حفظ كلمة المرور</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Backup & Restore Modal -->
+    <div class="modal-overlay" id="backupRestoreModal">
+        <div class="modal" style="max-width: 550px;">
+            <div class="modal-header">
+                <h3 id="backupRestoreTitle">النسخ الاحتياطي والاستعادة</h3>
+                <button class="modal-close" onclick="closeModal('backupRestoreModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="backup-info-card" style="background: var(--dark-card-hover); border-radius: var(--radius); padding: 20px; margin-bottom: 24px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="color: var(--light-muted);">آخر نسخة احتياطية</span>
+                        <span id="lastBackupInfo" style="font-weight: 600; color: var(--primary-light);">—</span>
+                    </div>
+                    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 120px;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--success);" id="backupStudentsCount">0</div>
+                            <div style="font-size: 0.8rem; color: var(--light-muted);">طلاب</div>
+                        </div>
+                        <div style="flex: 1; min-width: 120px;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary-light);" id="backupClassesCount">0</div>
+                            <div style="font-size: 0.8rem; color: var(--light-muted);">فصول</div>
+                        </div>
+                        <div style="flex: 1; min-width: 120px;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--warning);" id="backupAttendanceCount">0</div>
+                            <div style="font-size: 0.8rem; color: var(--light-muted);">سجلات حضور</div>
+                        </div>
+                        <div style="flex: 1; min-width: 120px;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent);" id="backupTeachersCount">0</div>
+                            <div style="font-size: 0.8rem; color: var(--light-muted);">معلمين</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px; margin-bottom: 24px;">
+                    <button class="btn btn-primary" onclick="createBackup()" style="flex: 1;" id="createBackupBtn">
+                        <span>💾</span> إنشاء نسخة احتياطية
+                    </button>
+                    <button class="btn btn-success" onclick="document.getElementById('backupFileInput').click()" style="flex: 1;">
+                        <span>📂</span> استعادة نسخة
+                    </button>
+                </div>
+
+                <input type="file" id="backupFileInput" accept=".json,.schoolbackup,application/json" onchange="handleBackupRestore(this)" style="display: none;">
+                <p class="form-hint" style="margin-bottom: 18px;" data-i18n="backup.description">تتضمن النسخة بيانات المدرسة فقط ولا تتضمن الحسابات أو كلمات المرور. الاستعادة تحتفظ بالحسابات الموجودة على هذا الجهاز.</p>
+
+                <div class="backup-history" style="max-height: 300px; overflow-y: auto;">
+                    <h4 style="margin-bottom: 12px; color: var(--light-muted);">سجل النسخ الاحتياطية</h4>
+                    <div id="backupHistoryList"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('backupRestoreModal')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Excel Import Modal -->
+    <div class="modal-overlay" id="excelImportModal">
+        <div class="modal" style="max-width: 800px; max-height: 90vh;">
+            <div class="modal-header">
+                <h3 id="excelImportTitle">استيراد الحضور من Excel</h3>
+                <button class="modal-close" onclick="closeModal('excelImportModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="excelImportBody">
+                <!-- Step 1: Upload -->
+                <div id="excelImportStep1">
+                    <div class="excel-dropzone" id="excelDropzone" onclick="document.getElementById('excelFileInput').click()" ondragover="event.preventDefault()" ondrop="handleExcelFileDrop(event)">
+                        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" onchange="handleExcelFileSelect(this)" style="display:none;">
+                        <div class="icon">📊</div>
+                        <h3>اسحب ملف Excel هنا أو اضغط للاختيار</h3>
+                        <p>دعم ملفات .xlsx, .xls, .csv</p>
+                    </div>
+                </div>
+
+                <!-- Step 2: Column Mapping -->
+                <div id="excelImportStep2" style="display: none;">
+                    <h4 style="margin-bottom: 16px;">تعيين الأعمدة</h4>
+                    <div class="excel-mapping-card">
+                        <div class="excel-mapping-grid" id="excelMappingGrid"></div>
+                    </div>
+                    <div class="excel-table-container">
+                        <table class="excel-preview-table" id="excelPreviewTable">
+                            <thead id="excelPreviewHead"></thead>
+                            <tbody id="excelPreviewBody"></tbody>
+                        </table>
+                    </div>
+                    <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px;">
+                        <button class="btn btn-secondary" onclick="backToExcelStep1()">رجوع</button>
+                        <button class="btn btn-primary" onclick="proceedToMatching()">متابعة للمطابقة</button>
+                    </div>
+                </div>
+
+                <!-- Step 3: Student Matching -->
+                <div id="excelImportStep3" style="display: none;">
+                    <h4 style="margin-bottom: 16px;">مطابقة الطلاب</h4>
+                    <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+                        <span id="matchingStats" style="color: var(--light-muted); font-size: 0.9rem;"></span>
+                    </div>
+                    <div class="excel-table-container" style="max-height: 400px;">
+                        <table class="excel-preview-table" id="matchingTable">
+                            <thead>
+                                <tr>
+                                    <th>صف Excel</th>
+                                    <th>اسم في الملف</th>
+                                    <th>الفصل في الملف</th>
+                                    <th>طالب مطابق</th>
+                                    <th>حالة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="matchingTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px;">
+                        <button class="btn btn-secondary" onclick="backToExcelStep2()">رجوع</button>
+                        <button class="btn btn-primary" onclick="confirmExcelImport()">تأكيد الاستيراد</button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Results -->
+                <div id="excelImportStep4" style="display: none; text-align: center; padding: 40px 20px;">
+                    <div id="importResultIcon" style="font-size: 4rem; margin-bottom: 20px;"></div>
+                    <h3 id="importResultTitle"></h3>
+                    <p id="importResultDetails" style="color: var(--light-muted); margin-bottom: 24px;"></p>
+                    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                        <div style="padding: 16px; background: rgba(16, 185, 129, 0.2); border-radius: var(--radius); min-width: 120px;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--success);" id="resultAdded">0</div>
+                            <div style="font-size: 0.8rem;">مضافة</div>
+                        </div>
+                        <div style="padding: 16px; background: rgba(245, 158, 11, 0.2); border-radius: var(--radius); min-width: 120px;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--warning);" id="resultDuplicates">0</div>
+                            <div style="font-size: 0.8rem;">سجلات محدّثة</div>
+                        </div>
+                        <div style="padding: 16px; background: rgba(239, 68, 68, 0.2); border-radius: var(--radius); min-width: 120px;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--danger);" id="resultErrors">0</div>
+                            <div style="font-size: 0.8rem;">أخطاء</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="closeModal('excelImportModal')" style="margin-top: 24px;">تم</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Calendar Modal -->
+    <div class="modal-overlay" id="attendanceCalendarModal">
+        <div class="modal" style="max-width: 700px; max-height: 90vh;">
+            <div class="modal-header">
+                <h3 id="attendanceCalTitle">تقويم الحضور</h3>
+                <button class="modal-close" onclick="closeModal('attendanceCalendarModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="filters-bar" style="margin-bottom: 20px;">
+                    <select id="calClassFilter" onchange="renderAttendanceCalendar()" style="flex: 1;">
+                        <option value="">اختر الفصل</option>
+                    </select>
+                    <select id="calStudentFilter" onchange="renderAttendanceCalendar()" style="flex: 1;">
+                        <option value="">اختر الطالب (اختياري)</option>
+                    </select>
+                    <select id="calMonthFilter" onchange="renderAttendanceCalendar()">
+                        <option value="1">يناير</option>
+                        <option value="2">فبراير</option>
+                        <option value="3">مارس</option>
+                        <option value="4">أبريل</option>
+                        <option value="5">مايو</option>
+                        <option value="6">يونيو</option>
+                        <option value="7">يوليو</option>
+                        <option value="8">أغسطس</option>
+                        <option value="9">سبتمبر</option>
+                        <option value="10">أكتوبر</option>
+                        <option value="11">نوفمبر</option>
+                        <option value="12">ديسمبر</option>
+                    </select>
+                </div>
+                <div class="calendar-container" id="attendanceCalendarContainer">
+                    <div class="calendar-header">
+                        <h3 id="attendanceCalMonthTitle">اختر فصل</h3>
+                    </div>
+                    <div class="calendar-grid" id="attendanceCalGrid">
+                        <div class="calendar-day-header">أحد</div>
+                        <div class="calendar-day-header">اثنين</div>
+                        <div class="calendar-day-header">ثلاثاء</div>
+                        <div class="calendar-day-header">أربعاء</div>
+                        <div class="calendar-day-header">خميس</div>
+                        <div class="calendar-day-header">جمعة</div>
+                        <div class="calendar-day-header">سبت</div>
+                    </div>
+                </div>
+                <div class="cal-expanded-day" id="attendanceCalExpanded" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Academic Terms Modal -->
+    <div class="modal-overlay" id="termsModal">
+        <div class="modal" style="max-width: 550px; max-height: 90vh;">
+            <div class="modal-header">
+                <h3 id="termsTitle">إدارة الفصول الدراسية</h3>
+                <button class="modal-close" onclick="closeModal('termsModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="termsBody">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('termsModal')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Data Modal -->
+    <div class="modal-overlay" id="exportDataModal">
+        <div class="modal" style="max-width: 550px;">
+            <div class="modal-header">
+                <h3 id="exportDataTitle">تصدير البيانات</h3>
+                <button class="modal-close" onclick="closeModal('exportDataModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>نوع البيانات</label>
+                    <select id="exportDataType" onchange="updateExportFilters()">
+                        <option value="attendance">الحضور والغياب</option>
+                        <option value="students">الطلاب</option>
+                        <option value="grades">الدرجات</option>
+                        <option value="teachers">المعلمين</option>
+                    </select>
+                </div>
+                <div class="filters-bar" id="exportFilters">
+                    <select id="exportClassFilter">
+                        <option value="">جميع الفصول</option>
+                    </select>
+                    <select id="exportSubjectFilter">
+                        <option value="">جميع المواد</option>
+                    </select>
+                    <select id="exportTermFilter">
+                        <option value="">جميع الفصول الدراسية</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>تنسيق التاريخ</label>
+                    <select id="exportDateFormat">
+                        <option value="ar">عربي (DD/MM/YYYY)</option>
+                        <option value="en">إنجليزي (MM/DD/YYYY)</option>
+                        <option value="iso">ISO (YYYY-MM-DD)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('exportDataModal')">إلغاء</button>
+                <button class="btn btn-primary" onclick="executeExport()">تصدير Excel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="importAttendanceModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>استيراد الحضور</h3>
+                <button class="modal-close" onclick="closeModal('importAttendanceModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-hint" style="margin-bottom: 14px;">
+                    ارفع ملف Excel أو CSV بالأعمدة: اسم الطالب — التاريخ — الحالة (حاضر / غائب).
+                    يتم ربط الطالب بالفصل المختار في هذه الصفحة.
+                </div>
+                <div class="form-group">
+                    <label>ملف الاستيراد</label>
+                    <input type="file" id="importAttendanceFile" accept=".xlsx,.xls,.csv" onchange="handleImportAttendanceFile(this)">
+                </div>
+                <div id="importAttendanceResult" style="margin-top: 12px;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('importAttendanceModal')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Screen -->
+    <section class="login-screen" id="loginScreen">
+        <div class="login-container">
+            <div class="login-visual">
+                <div class="icon">🏫</div>
+                        <h2 data-i18n="auth.login.visualTitle">نظام إدارة المدرسة</h2>
+                        <p data-i18n="auth.login.visualDesc">إدارة متكاملة وفاعلة</p>
+            </div>
+            <div class="login-form-section">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                    <div class="login-header" style="margin-bottom: 0;">
+                        <h1 data-i18n="auth.login.headerTitle">🏫 نظام المدارس</h1>
+                        <p data-i18n="auth.login.headerSub">سجّل دخولك للمتابعة</p>
+                    </div>
+                    <!-- Language Selector in Login -->
+                    <div class="lang-selector-container" id="loginLangSelector">
+                        <button type="button" class="lang-btn" onclick="toggleLangMenu('login')">
+                            <span id="loginLangBtnText">🌐 العربية</span> ▾
+                        </button>
+                        <div class="lang-dropdown" id="loginLangDropdown">
+                            <div class="lang-option" onclick="selectLanguage('ar')">🇪🇬 العربية</div>
+                            <div class="lang-option" onclick="selectLanguage('en')">🇬🇧 English</div>
+                        </div>
+                    </div>
+                </div>
+                <p style="margin-bottom: 20px; font-size: 0.85rem; color: var(--light-muted);" data-i18n="auth.login.designerCredit">تصميم: Youssef Safwat 👨🏻‍💻</p>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="accountType">نوع الحساب</label>
+                        <select id="accountType" onchange="updateLoginFields()">
+                            <option value="central_admin">الإدارة المركزية</option>
+                            <option value="system_manager">مدير المدرسة</option>
+                            <option value="teacher">المعلم</option>
+                            <option value="parent">ولي الأمر</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="centralAdminIdGroup" style="display: none;">
+                        <label for="centralAdminId">ID الإدارة</label>
+                        <input type="text" id="centralAdminId" autocomplete="off">
+                    </div>
+
+                    <div class="form-group" id="schoolNameGroup" style="display: none;">
+                        <label for="schoolName">اسم المدرسة</label>
+                        <input type="text" id="schoolName" placeholder="أدخل اسم المدرسة" autocomplete="off" oninput="handleLoginSchoolNameInput(this.value)">
+                        <div class="school-status-badge" id="schoolStatusBadge"></div>
+                    </div>
+
+                    <div class="form-group" id="schoolIdGroup" style="display: none;">
+                        <label for="schoolIdInput" id="schoolIdLabel">ID المدرسة</label>
+                        <input type="text" id="schoolIdInput" placeholder="أدخل ID المدرسة" autocomplete="off">
+                    </div>
+
+                    <div class="form-group" id="parentNumberGroup" style="display: none;">
+                        <label for="parentNumber">رقم ولي الأمر</label>
+                        <input type="text" id="parentNumber" placeholder="أدخل رقم ولي الأمر" autocomplete="off">
+                    </div>
+
+                    <div class="form-group" id="usernameGroup" style="display: block;">
+                        <label for="username">اسم المستخدم</label>
+                        <input
+                            type="text"
+                            id="username"
+                            placeholder="أدخل اسم المستخدم"
+                            autocomplete="username"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">كلمة المرور</label>
+                        <input
+                            type="password"
+                            id="password"
+                            placeholder="أدخل كلمة المرور"
+                            autocomplete="current-password"
+                            required
+                        >
+                    </div>
+                    <div class="form-group" id="confirmPasswordGroup" style="display: none;">
+                        <label for="confirmPassword">تأكيد كلمة المرور</label>
+                        <input type="password" id="confirmPassword" placeholder="أعد إدخال كلمة المرور" autocomplete="new-password">
+                    </div>
+                    <div class="form-group" id="logoUploadGroup" style="display: none;">
+                        <label>شعار المدرسة (اختياري)</label>
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <button type="button" class="btn btn-secondary btn-small" onclick="showLoginLogoSource('file')" id="loginFileTab" style="flex:1;">📁 ملف</button>
+                            <button type="button" class="btn btn-secondary btn-small" onclick="showLoginLogoSource('url')" id="loginUrlTab" style="flex:1;">🔗 رابط</button>
+                        </div>
+                        <div id="loginFileSource">
+                            <div class="logo-upload-area" id="logoUploadArea" onclick="document.getElementById('schoolLogo').click()">
+                                <input type="file" id="schoolLogo" accept="image/png,image/jpeg,image/jpg" onchange="handleLogoUpload(this)" style="display:none;">
+                                <div class="logo-preview" id="logoPreview">
+                                    <span>🖼️ اضغط لرفع الشعار</span>
+                                    <small>(PNG أو JPG)</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="loginUrlSource" style="display: none;">
+                            <input type="url" id="loginLogoUrl" placeholder="https://example.com/logo.png" onchange="handleLoginLogoUrl(this.value)" style="width: 100%; padding: 12px 16px; border-radius: 12px; border: 2px solid var(--border); background: var(--dark-card); color: var(--light);">
+                        </div>
+                    </div>
+                    <div class="form-hint" id="loginModeHint" style="display: none;"></div>
+                    <button type="button" class="btn btn-primary" onclick="handleLogin()">تسجيل الدخول</button>
+                    <button type="button" class="guest-login-btn" onclick="enterAsGuest()">دخول كزائر — تجربة النظام</button>
+                    <small class="guest-login-note">بيانات تجريبية قابلة لإعادة الضبط — لا تُحفظ كحساب حقيقي</small>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main App -->
+    <div id="demoBanner" class="demo-banner" style="display:none">
+            <span>أنت تتصفح النسخة التجريبية ببيانات افتراضية</span>
+            <button type="button" onclick="resetGuestDemo()">إعادة ضبط البيانات</button>
+            <span>·</span>
+            <button type="button" onclick="leaveGuestForSignup()">إنشاء حساب مدرسة حقيقي</button>
+    </div>
+    <div class="app-container" id="appContainer">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="school-info">
+                    <img class="school-logo" id="schoolLogoImg" src="" alt="شعار المدرسة" style="display:none;">
+                    <div class="school-name" id="sidebarSchoolName">مدرسة النور</div>
+                </div>
+            </div>
+<nav class="sidebar-nav">
+                <div class="nav-item" data-page="dashboard" onclick="showPage('dashboard')">
+                    <span class="icon">📊</span>
+                    <span>لوحة التحكم</span>
+                </div>
+                <div class="nav-item" data-page="schoolInfo" id="schoolInfoNavItem" data-hide-for-teacher onclick="showPage('schoolInfo')">
+                    <span class="icon">🏫</span>
+                    <span>معلومات المدرسة</span>
+                </div>
+                <div class="nav-item" data-page="students" id="studentsNavItem" onclick="showPage('students')">
+                    <span class="icon">👨‍🎓</span>
+                    <span class="nav-label">الطلاب</span>
+                </div>
+                <div class="nav-item" data-page="classes" id="classesNavItem" onclick="showPage('classes')">
+                    <span class="icon">🏫</span>
+                    <span class="nav-label">الفصول</span>
+                </div>
+                <div class="nav-item" data-page="absence" id="absenceNavItem" onclick="showPage('absence')">
+                    <span class="icon">📅</span>
+                    <span class="nav-label">الحضور</span>
+                </div>
+                <div class="nav-item" data-page="teachers" id="teachersNavItem" onclick="showPage('teachers')">
+                    <span class="icon">👨‍🏫</span>
+                    <span class="nav-label">المعلمين</span>
+                </div>
+                <div class="nav-item" data-page="calendar" id="calendarNavItem" onclick="showPage('calendar')">
+                    <span class="icon">🗓️</span>
+                    <span class="nav-label">التقويم</span>
+                </div>
+                <div class="nav-item" data-page="incidents" id="incidentsNavItem" onclick="showPage('incidents')">
+                    <span class="icon">🚨</span>
+                    <span class="nav-label">المشاكل</span>
+                </div>
+                <div class="nav-item" data-page="reports" id="reportsNavItem" onclick="showPage('reports')">
+                    <span class="icon">📈</span>
+                    <span class="nav-label">التقارير</span>
+                </div>
+                <div class="nav-item" data-page="grades" id="gradesNavItem" onclick="showPage('grades')">
+                    <span class="icon">📝</span>
+                    <span class="nav-label">الدرجات والتقييمات</span>
+                </div>
+                <div class="nav-item" data-page="exams" id="examsNavItem" onclick="showPage('exams')">
+                    <span class="icon">📋</span>
+                    <span class="nav-label">الامتحانات والنتائج</span>
+                </div>
+                <div class="nav-item" data-page="timetable" id="timetableNavItem" onclick="showPage('timetable')">
+                    <span class="icon">📚</span>
+                    <span class="nav-label">جدول الحصص</span>
+                </div>
+                <div class="nav-item" data-page="ministry" id="ministryNavItem" onclick="showPage('ministry')">
+                    <span class="icon">🏛️</span>
+                    <span class="nav-label">تقييمات ومواد الوزارة</span>
+                </div>
+                <div class="nav-item" data-page="achievements" id="achievementsNavItem" onclick="showPage('achievements')">
+                    <span class="icon">🏆</span>
+                    <span class="nav-label">الإنجازات</span>
+                </div>
+                <div class="nav-item" data-page="communication" id="communicationNavItem" onclick="showPage('communication')">
+                    <span class="icon">💬</span>
+                    <span class="nav-label">المحادثات</span>
+                </div>
+                <div class="nav-item" data-page="notifications" id="notificationsNavItem" data-hide-for-teacher onclick="showPage('notifications')">
+                    <span class="icon">🔔</span>
+                    <span class="nav-label">الإشعارات</span>
+                </div>
+                <div class="nav-item" data-page="search" id="searchNavItem" onclick="showPage('search')">
+                    <span class="icon">🔎</span>
+                    <span class="nav-label">البحث</span>
+                </div>
+                <div class="nav-item" data-page="teacherProfile" id="teacherProfileNavItem" onclick="showPage('teacherProfile')">
+                    <span class="icon">👤</span>
+                    <span class="nav-label">الملف الشخصي</span>
+                </div>
+                <div class="nav-item" data-page="stages" id="stagesNavItem" onclick="showPage('stages')">
+                    <span class="icon">🪜</span>
+                    <span class="nav-label">المراحل التعليمية</span>
+                </div>
+                <div class="nav-item" data-page="permissions" id="permissionsNavItem" onclick="showPage('permissions')">
+                    <span class="icon">🔐</span>
+                    <span class="nav-label">الصلاحيات</span>
+                </div>
+                <div class="nav-item" data-page="settings" id="settingsNavItem" onclick="showPage('settings')">
+                    <span class="icon">⚙️</span>
+                    <span class="nav-label">الإعدادات</span>
+                </div>
+            </nav>
+            <footer class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">م</div>
+                    <div class="user-details">
+                        <div class="user-name" id="userName">المدير</div>
+                        <div class="user-role" id="userRole">مدير</div>
+                    </div>
+                    <button class="logout-btn" onclick="logout()">🚪</button>
+                </div>
+                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border); text-align: center;">
+                    <span style="font-size: 0.8rem; color: var(--light-muted);">تصميم: Youssef Safwat</span>
+                </div>
+            </footer>
+        </aside>
+
+        <!-- Top Bar -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+                <h1 class="page-title" id="pageTitle">لوحة التحكم</h1>
+            </div>
+            <div class="topbar-center">
+                <div class="lang-selector-container" id="headerLangSelector" style="display: none;">
+                    <button type="button" class="lang-btn" onclick="toggleLangMenu('header')">
+                        <span id="headerLangBtnText">🌐 العربية</span> ▾
+                    </button>
+                    <div class="lang-dropdown" id="headerLangDropdown">
+                        <div class="lang-option" onclick="selectLanguage('ar')">🇪🇬 العربية</div>
+                        <div class="lang-option" onclick="selectLanguage('en')">🇬🇧 English</div>
+                    </div>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <button class="theme-toggle" onclick="toggleTheme()" id="themeToggle" title="تغيير السمة">🌙</button>
+                <button class="theme-toggle" onclick="openGlobalSearch()" id="globalSearchBtn" title="البحث">🔎</button>
+                <button class="notification-btn" onclick="openNotificationCenter()" id="notificationBtn" title="الإشعارات">
+                    🔔
+                    <span class="notification-badge" id="notificationBadge">0</span>
+                </button>
+                <button class="back-btn" onclick="goBack()" id="backButton" style="display: none;">
+                    <span class="dir-arrow" aria-hidden="true">←</span> <span data-i18n="common.back">رجوع</span>
+                </button>
+                <button class="theme-toggle" onclick="openAccountSettings()" id="accountBtn" title="إعدادات الحساب">👤</button>
+            </div>
+        </header>
+
+        <!-- Sidebar Backdrop -->
+        <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar()"></div>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Mobile Navigation -->
+            <nav class="mobile-nav" id="mobileNav" aria-label="التنقل السريع">
+                <button type="button" class="mobile-nav-item" data-page="dashboard">
+                    <span class="icon">📊</span>
+                    <span>لوحة</span>
+                </button>
+                <button type="button" class="mobile-nav-item" data-page="absence">
+                    <span class="icon">📝</span>
+                    <span>الغياب</span>
+                </button>
+                <button type="button" class="mobile-nav-item" data-page="students">
+                    <span class="icon">👥</span>
+                    <span>الطلاب</span>
+                </button>
+                <button type="button" class="mobile-nav-item" data-page="incidents">
+                    <span class="icon">🚨</span>
+                    <span>المشاكل</span>
+                </button>
+                <button type="button" class="mobile-nav-item" data-action="toggle-sidebar">
+                    <span class="icon">☰</span>
+                    <span>المزيد</span>
+                </button>
+            </nav>
+
+            <!-- Dashboard Page -->
+            <div id="parentGlobalChildBar" class="parent-global-child-bar" style="display:none;"></div>
+            <div class="page active" id="dashboardPage">
+                <div id="teacherIdentityBar" style="display: none;"></div>
+                <div id="dashboardStats"></div>
+                <div class="dashboard-grid" id="dashboardMenuGrid">
+<div class="menu-card" data-hide-for-teacher onclick="showPage('schoolInfo')">
+                        <div class="icon">🏫</div>
+                        <h3>معلومات المدرسة</h3>
+                        <p>بيانات المدرسة ومراحلها</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('classes')">
+                        <div class="icon">📚</div>
+                        <h3>الفصول</h3>
+                        <p>ملف كامل لكل فصل</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('stages')">
+                        <div class="icon">🪜</div>
+                        <h3>المراحل التعليمية</h3>
+                        <p>المراحل والصفوف</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('students')">
+                        <div class="icon">👥</div>
+                        <h3>الطلاب</h3>
+                        <p>قائمة الطلاب</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('absence')">
+                        <div class="icon">📝</div>
+                        <h3>الغياب</h3>
+                        <p>تسجيل الغياب</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('incidents')">
+                        <div class="icon">🚨</div>
+                        <h3>المشاكل</h3>
+                        <p>إدارة المشاكل</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('search')">
+                        <div class="icon">🔍</div>
+                        <h3>البحث</h3>
+                        <p>ابحث عن طلاب</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('calendar')">
+                        <div class="icon">📅</div>
+                        <h3>التقويم</h3>
+                        <p>تقويم الحضور</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('reports')">
+                        <div class="icon">📈</div>
+                        <h3>التقارير</h3>
+                        <p>احصائيات وتقارير</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('grades')">
+                        <div class="icon">📝</div>
+                        <h3>الدرجات والتقييمات</h3>
+                        <p>درجات طلابك</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('timetable')">
+                        <div class="icon">📚</div>
+                        <h3>جدول الحصص</h3>
+                        <p>جدولك الأسبوعي</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('achievements')">
+                        <div class="icon">🏆</div>
+                        <h3>الإنجازات</h3>
+                        <p>إنجازات طلابك</p>
+                    </div>
+                    <div class="menu-card" onclick="showPage('communication')">
+                        <div class="icon">💬</div>
+                        <h3>المحادثات</h3>
+                        <p>رسائل طلابك وأولياء أمورهم</p>
+                    </div>
+                    <div class="menu-card teacher-profile-menu-card" onclick="showPage('teacherProfile')">
+                        <div class="icon">👨‍🏫</div>
+                        <h3>ملفي الشخصي وإنجازاتي</h3>
+                        <p>بياناتك المهنية ومؤشرات إنجازك</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- School Info Page -->
+            <div class="page" id="schoolInfoPage">
+                <div class="page-header">
+                    <h2>معلومات المدرسة</h2>
+                    <button type="button" class="btn btn-secondary btn-small" onclick="startSchoolSetup(false)">⚙️ تعديل البيانات</button>
+                </div>
+                <div id="schoolInfoContent"></div>
+            </div>
+
+            <!-- Stages Page -->
+            <div class="page" id="stagesPage">
+                <div class="page-header">
+                    <h2>المراحل التعليمية</h2>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn btn-secondary btn-small" onclick="openManageStagesModal()">إدارة المراحل</button>
+                        <button class="btn btn-primary btn-small" onclick="showPage('classes')">عرض الفصول</button>
+                    </div>
+                </div>
+                <div id="stagesContent"></div>
+            </div>
+
+            <!-- Classes Page -->
+            <div class="page" id="classesPage">
+                <div class="page-header">
+                    <h2>إدارة الفصول</h2>
+                    <button class="btn btn-primary btn-small" id="addClassBtn" onclick="openAddClassModal()">+ إضافة فصل</button>
+                </div>
+                <div id="teacherClassesSummary" style="display: none;"></div>
+                <div class="classes-grid" id="classesGrid"></div>
+            </div>
+
+            <!-- Students Page -->
+            <div class="page" id="studentsPage">
+                <div class="page-header">
+                    <h2 id="studentsPageHeading">قائمة الطلاب</h2>
+                    <button class="btn btn-primary btn-small" id="addStudentBtn" onclick="openAddStudentModal()">+ إضافة طالب</button>
+                </div>
+                <div id="parentChildBar" style="display: none;"></div>
+                <div id="teacherStudentsSummary" style="display: none;"></div>
+                <div class="filters-bar">
+                    <select id="studentClassFilter" onchange="renderStudents()">
+                        <option value="">جميع الفصول</option>
+                    </select>
+                </div>
+                <div class="students-grid" id="studentsGrid"></div>
+            </div>
+
+            <!-- Absence Page -->
+            <div class="page" id="absencePage">
+                <div class="page-header">
+                    <h2 id="attendancePageHeading">تسجيل الغياب</h2>
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <select id="absenceClassFilter" onchange="renderAttendance()">
+                            <option value="">اختر الفصل</option>
+                        </select>
+                        <input type="date" id="absenceDate">
+                        <input type="date" id="parentAttendanceFrom" onchange="renderAttendance()" style="display:none;" title="من تاريخ">
+                        <input type="date" id="parentAttendanceTo" onchange="renderAttendance()" style="display:none;" title="إلى تاريخ">
+                        <button class="btn btn-secondary btn-small" id="importAttendanceBtn" onclick="openExcelImport()">📥 استيراد الحضور من Excel</button>
+                        <button class="btn btn-secondary btn-small" id="exportAttendanceBtn" onclick="openExportModal('attendance')">📤 تصدير</button>
+                        <button class="btn btn-primary btn-small" onclick="submitAttendance()">إرسال</button>
+                    </div>
+                </div>
+                <div id="parentAttendanceCalendar"></div>
+                <div id="teacherAttendanceSummary" style="display: none;"></div>
+                <div class="attendance-grid" id="attendanceGrid"></div>
+            </div>
+
+            <!-- Search Page -->
+            <div class="page" id="searchPage">
+                <div class="page-header">
+                    <h2>البحث</h2>
+                </div>
+                <div class="search-container">
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="ابحث..." oninput="performSearch()">
+                        <select id="searchType" onchange="updateSearchFilters()">
+                            <option value="name">بالاسم</option>
+                            <option value="class">بالفصل</option>
+                        </select>
+                    </div>
+                    <div class="filters-bar" id="searchFilters">
+                        <select id="searchClassFilter" onchange="performSearch()">
+                            <option value="">جميع الفصول</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="search-results" id="searchResults"></div>
+            </div>
+
+            <!-- Calendar Page -->
+            <div class="page" id="calendarPage">
+                <div class="page-header">
+                    <h2>التقويم</h2>
+                </div>
+                <div class="filters-bar">
+                    <select id="calendarClassFilter" onchange="renderCalendarStudents()">
+                        <option value="">اختر الفصل</option>
+                    </select>
+                    <select id="calendarStudentFilter" onchange="renderCalendar()">
+                        <option value="">اختر الطالب</option>
+                    </select>
+                    <select id="calendarMonth" onchange="renderCalendar()">
+                        <option value="1">يناير</option>
+                        <option value="2">فبراير</option>
+                        <option value="3">مارس</option>
+                        <option value="4">أبريل</option>
+                        <option value="5">مايو</option>
+                        <option value="6">يونيو</option>
+                        <option value="7">يوليو</option>
+                        <option value="8">أغسطس</option>
+                        <option value="9">سبتمبر</option>
+                        <option value="10">أكتوبر</option>
+                        <option value="11">نوفمبر</option>
+                        <option value="12">ديسمبر</option>
+                    </select>
+                </div>
+                <div class="calendar-container" id="calendarContainer">
+                    <div class="calendar-header">
+                        <h3 id="calendarTitle">اختر فصل ثم طالب ثم شهر</h3>
+                    </div>
+                    <div class="calendar-grid" id="calendarGrid">
+                        <div class="calendar-day-header">أحد</div>
+                        <div class="calendar-day-header">اثنين</div>
+                        <div class="calendar-day-header">ثلاثاء</div>
+                        <div class="calendar-day-header">أربعاء</div>
+                        <div class="calendar-day-header">خميس</div>
+                        <div class="calendar-day-header">جمعة</div>
+                        <div class="calendar-day-header">سبت</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Incidents Page -->
+            <div class="page" id="incidentsPage">
+                <div class="page-header">
+                    <h2>إدارة المشاكل</h2>
+                    <button class="btn btn-primary btn-small" onclick="openAddIncidentModal()">+ إنشاء مشكلة</button>
+                </div>
+                <div id="parentRequestsContent" style="display:none;"></div>
+                <div class="incident-tabs">
+                    <button class="incident-tab active" onclick="filterIncidents('all', this)">الكل</button>
+                    <button class="incident-tab" onclick="filterIncidents('open', this)">نشطة</button>
+                    <button class="incident-tab" onclick="filterIncidents('in_progress', this)">قيد المتابعة</button>
+                    <button class="incident-tab" onclick="filterIncidents('closed', this)">مغلقة</button>
+                </div>
+                <div id="teacherIncidentsSummary" style="display: none;"></div>
+                <div class="dashboard-grid" id="incidentsGrid"></div>
+            </div>
+
+            <!-- Reports Page -->
+            <div class="page" id="reportsPage">
+                <div class="page-header">
+                    <h2>التقارير</h2>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn btn-primary btn-small" onclick="openExportModal()">📤 تصدير البيانات</button>
+                        <button class="btn btn-success btn-small csv-export-btn" onclick="exportToCSV()">📥 تصدير CSV</button>
+                    </div>
+                </div>
+                <div class="dashboard-grid">
+                    <div class="menu-card" onclick="showReport('absence')">
+                        <div class="icon">📊</div>
+                        <h3>تقرير الغياب</h3>
+                        <p>نسبة الغياب لكل فصل</p>
+                    </div>
+                    <div class="menu-card" onclick="showReport('classes')">
+                        <div class="icon">📚</div>
+                        <h3>تقرير الفصول</h3>
+                        <p>إحصائيات الفصول</p>
+                    </div>
+                    <div class="menu-card" onclick="showReport('students')">
+                        <div class="icon">👥</div>
+                        <h3>تقرير الطلاب</h3>
+                        <p>أكثر الطلاب غياباً</p>
+                    </div>
+                    <div class="menu-card" onclick="showReport('audit')">
+                        <div class="icon">📋</div>
+                        <h3>سجل العمليات</h3>
+                        <p>سجل العمليات اليوم</p>
+                    </div>
+                </div>
+                <div class="page-card" id="reportContent" style="display: none; margin-top: 24px;">
+                    <h3 id="reportTitle" style="margin-bottom: 20px;"></h3>
+                    <div style="max-height: 300px; margin-bottom: 20px;">
+                        <canvas id="reportChart"></canvas>
+                    </div>
+                    <div id="reportData"></div>
+                </div>
+            </div>
+
+            <!-- Settings Page -->
+            <div class="page" id="settingsPage">
+                <div class="page-header">
+                    <h2>الإعدادات</h2>
+                </div>
+                <div class="page-card" id="settingsLogoCard">
+                    <h3 style="margin-bottom: 20px;">تغيير الشعار</h3>
+                    
+                    <div class="logo-source-tabs" style="display: flex; gap: 10px; margin-bottom: 15px; max-width: 300px; margin: 0 auto 15px;">
+                        <button type="button" class="btn btn-secondary btn-small" onclick="showLogoSource('file')" id="fileTabBtn" style="flex:1;">📁 ملف</button>
+                        <button type="button" class="btn btn-secondary btn-small" onclick="showLogoSource('url')" id="urlTabBtn" style="flex:1;">🔗 رابط</button>
+                    </div>
+                    
+                    <div id="fileSource">
+                        <div class="logo-upload-area" onclick="document.getElementById('settingsLogoInput').click()" style="max-width: 300px; margin: 0 auto;">
+                            <input type="file" id="settingsLogoInput" accept="image/png,image/jpeg,image/jpg" onchange="handleSettingsLogoUpload(this)" style="display:none;">
+                            <div class="logo-preview" id="settingsLogoPreview">
+                                <span>🖼️ اضغط لتغيير الشعار</span>
+                                <small>(PNG أو JPG - أقل من 2MB)</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="urlSource" style="display: none;">
+                        <div class="form-group" style="max-width: 300px; margin: 0 auto;">
+                            <label>رابط الشعار</label>
+                            <input type="url" id="logoUrlInput" placeholder="https://example.com/logo.png" onchange="handleLogoUrl(this.value)">
+                            <div id="urlLogoPreview" style="margin-top: 15px; text-align: center;"></div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary" onclick="saveSettingsLogo()" style="max-width: 300px; margin: 20px auto 0;" id="saveLogoBtn">حفظ الشعار</button>
+                </div>
+
+                <div class="page-card" id="backupSettingsCard">
+                    <h3 style="margin-bottom: 10px;">💾 النسخ الاحتياطي والاستعادة</h3>
+                    <p class="form-hint" style="margin-bottom: 14px;">نزّل نسخة JSON من بيانات المدرسة أو استعد نسخة سابقة. لا تتضمن النسخة بيانات المدارس الأخرى.</p>
+                    <button type="button" class="btn btn-primary btn-small" onclick="openBackupRestoreModal()">إدارة النسخ الاحتياطية</button>
+                </div>
+
+                <div class="page-card">
+                    <h3 style="margin-bottom: 20px;">🎨 لون خلفية الوضع الفاتح</h3>
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                        <button class="btn btn-primary btn-small" onclick="setLightBgColor('snow')" style="background: #f0f9ff; color: #0f172a; border: 2px solid var(--border);">❄️ ثلجي (أزرق فاتح)</button>
+                        <button class="btn btn-primary btn-small" onclick="setLightBgColor('mint')" style="background: #f0fdf4; color: #0f172a; border: 2px solid var(--border);">🌿 نعناعي (أخضر فاتح)</button>
+                        <button class="btn btn-primary btn-small" onclick="setLightBgColor('lavender')" style="background: #faf5ff; color: #0f172a; border: 2px solid var(--border);">🌸 لافندر (بنفسجي فاتح)</button>
+                    </div>
+                    <p style="margin-top: 12px; color: var(--light-muted);">اختر لون الخلفية المفضل لك في الوضع الفاتح</p>
+                </div>
+
+                <div class="page-card">
+                    <h3 style="margin-bottom: 20px;">🌅 خلفية الوضع الصباحي</h3>
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                        <button class="btn btn-secondary btn-small" onclick="setMorningBg('default')" id="morningBgDefault" style="background: #e2e8f0; color: #0f172a; border: 2px solid var(--border);">🌤️ افتراضي</button>
+                        <button class="btn btn-secondary btn-small" onclick="setMorningBg('image1')" id="morningBgImage1" style="background: linear-gradient(135deg, #c084fc, #e879f9); color: white; border: 2px solid var(--border);">💜 الخلفية البنفسجية</button>
+                    </div>
+                    <p style="margin-top: 12px; color: var(--light-muted);">اختر خلفية الوضع الصباحي</p>
+                </div>
+
+                <div class="page-card">
+                    <h3 style="margin-bottom: 20px;">🌙 خلفية الوضع الليلي</h3>
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                        <button class="btn btn-secondary btn-small" onclick="setNightBg('default')" id="nightBgDefault" style="background: #e2e8f0; color: #0f172a; border: 2px solid var(--border);">🌑 افتراضي</button>
+                        <button class="btn btn-secondary btn-small" onclick="setNightBg('image2')" id="nightBgImage2" style="background: linear-gradient(135deg, #000000, #bf953f); color: white; border: 2px solid var(--border);">✨ الخلفية السوداء والذهبية</button>
+                    </div>
+                    <p style="margin-top: 12px; color: var(--light-muted);">اختر خلفية الوضع الليلي</p>
+                </div>
+
+                <div class="page-card" id="resetAttendanceCard">
+                    <h3 style="margin-bottom: 20px;">🔄 إعادة تعيين الحضور والغياب</h3>
+                    <p style="color: var(--light-muted); margin-bottom: 20px;">مسح كل سجلات الحضور والغياب مع الحفاظ على بيانات الطلاب والفصول</p>
+                    <button class="btn btn-danger" onclick="openResetAttendanceModal()">إعادة تعيين الغياب</button>
+                </div>
+                
+            </div>
+
+            <!-- Teachers Page -->
+            <div class="page" id="teachersPage">
+                <div class="page-header">
+                    <h2>إدارة المعلمين</h2>
+                    <button class="btn btn-primary btn-small" id="addTeacherBtn" onclick="openAddTeacherModal()">+ إضافة معلم</button>
+                </div>
+                <div class="filters-bar">
+                    <select id="teacherSubjectFilter" onchange="renderTeachers()">
+                        <option value="">جميع التخصصات</option>
+                    </select>
+                </div>
+                <div class="teachers-grid" id="teachersGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;"></div>
+            </div>
+
+            <!-- Grades Page -->
+            <div class="page" id="gradesPage">
+                <div class="page-header">
+                    <h2>إدارة الدرجات</h2>
+                </div>
+                <div class="filters-bar">
+                    <select id="gradeClassFilter" onchange="renderGrades()">
+                        <option value="">اختر الفصل</option>
+                    </select>
+                    <select id="gradeSubjectFilter" onchange="renderGrades()">
+                        <option value="">اختر المادة</option>
+                    </select>
+                    <select id="gradeSemesterFilter" onchange="renderGrades()">
+                        <option value="1">الفصل الدراسي الأول</option>
+                        <option value="2">الفصل الدراسي الثاني</option>
+                    </select>
+                </div>
+                <div class="page-card" id="gradesInputCard">
+                    <h3 style="margin-bottom: 15px;">إدخال الدرجات</h3>
+                    <div id="teacherGradesSummary" style="display: none;"></div>
+                    <div class="form-group" id="gradeMaxGroup">
+                        <label for="gradeMaxValue">الدرجة الكاملة للتقييم المحدد</label>
+                        <input type="number" id="gradeMaxValue" min="1" step="any" placeholder="مثال: 30">
+                        <small class="form-hint">تُحفظ هذه الدرجة القصوى مع درجات جميع طلاب الفصل والمادة والترم المحددين.</small>
+                    </div>
+                    <div class="form-group" id="gradeExamLinkGroup">
+                        <label for="gradeLinkedExam">ربط الدرجات بامتحان ورقي مسجل (اختياري)</label>
+                        <select id="gradeLinkedExam" onchange="renderGrades()"><option value="">تقييم عام</option></select>
+                    </div>
+                    <div id="gradesInputGrid" style="max-height: 400px; overflow-y: auto;"></div>
+                    <button class="btn btn-primary" onclick="saveGrades()" style="margin-top: 15px;">حفظ الدرجات</button>
+                </div>
+            </div>
+
+            <!-- Timetable Page -->
+            <div class="page" id="timetablePage">
+                <div class="page-header">
+                    <h2>جدول الحصص</h2>
+                    <div style="display: flex; gap: 12px;">
+                        <select id="timetableClassFilter" onchange="renderTimetable()">
+                            <option value="">اختر الفصل</option>
+                        </select>
+                        <button class="btn btn-secondary btn-small" onclick="copyTimetable()">نسخ من فصل</button>
+                        <button class="btn btn-secondary btn-small" onclick="printTimetable()">🖨️ طباعة</button>
+                    </div>
+                </div>
+                <div class="page" id="ministryPage">
+                    <div class="page-header">
+                        <h2>تقييمات ومواد الوزارة</h2>
+                    </div>
+                    <div class="page-card">
+                        <p class="parent-ministry-intro">اختر الترم والمادة ونوع المحتوى للوصول إلى مصدر رسمي موثوق. المرحلة والصف مأخوذان تلقائيًا من ملف الطالب.</p>
+                        <div id="ministryStudentInfo" class="info-grid"></div>
+                        <div class="form-grid-2 parent-ministry-filters">
+                            <div class="form-group">
+                                <label for="ministrySemester">الترم</label>
+                                <select id="ministrySemester" onchange="previewMinistryContent()">
+                                    <option value="">اختر الترم</option>
+                                    <option value="1">الترم الأول</option>
+                                    <option value="2">الترم الثاني</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="ministrySubject">المادة</label>
+                                <select id="ministrySubject" onchange="previewMinistryContent()" disabled>
+                                    <option value="">اختر المادة</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="ministryContentType">نوع المحتوى</label>
+                                <select id="ministryContentType" onchange="previewMinistryContent()">
+                                    <option value="">اختر نوع المحتوى</option>
+                                    <option value="homework">الواجب</option>
+                                    <option value="assessment">التقييم</option>
+                                    <option value="exam">الاختبار</option>
+                                    <option value="exam_specification">مواصفات الاختبار</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="ministryContentPreview" class="parent-ministry-preview" aria-live="polite">
+                            <p>معاينة متطلبات المحتوى المحدد. هذه المعاينة لا تتصل بموقع الوزارة.</p>
+                        </div>
+                        <button type="button" id="openMinistryContentBtn" class="btn btn-primary" onclick="openMinistryContent(event)" disabled>فتح المحتوى في موقع الوزارة</button>
+                    </div>
+                </div>
+                <div class="page-card">
+                    <div id="teacherTimetableSummary" style="display: none;"></div>
+                    <div id="timetableGrid" style="overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse; min-width: 600px;">
+                            <thead>
+                                <tr style="background: var(--primary);">
+                                    <th style="padding: 12px; text-align: center; color: white;">اليوم</th>
+                                    <th style="padding: 12px; text-align: center; color: white;">الأولى</th>
+                                    <th style="padding: 12px; text-align: center; color: white;">الثانية</th>
+                                    <th style="padding: 12px; text-align: center; color: white;">الثالثة</th>
+                                    <th style="padding: 12px; text-align: center; color: white;">الرابعة</th>
+                                    <th style="padding: 12px; text-align: center; color: white;">الخامسة</th>
+                                    <th style="padding: 12px; text-align: center; color: white;">السادسة</th>
+                                    <th style="padding: 12px; text-align: center; color: white;">السابعة</th>
+                                </tr>
+                                <tr id="timetableTimesRow" style="background: var(--primary-dark);">
+                                    <th style="padding: 6px; text-align: center; color: white; font-size: 0.7rem;">الوقت</th>
+                                    <th style="padding: 6px; text-align: center; color: white; font-size: 0.7rem;">—</th>
+                                    <th style="padding: 6px; text-align: center; color: white; font-size: 0.7rem;">—</th>
+                                    <th style="padding: 6px; text-align: center; color: white; font-size: 0.7rem;">—</th>
+                                    <th style="padding: 6px; text-align: center; color: white; font-size: 0.7rem;">—</th>
+                                    <th style="padding: 6px; text-align: center; color: white; font-size: 0.7rem;">—</th>
+                                    <th style="padding: 6px; text-align: center; color: white; font-size: 0.7rem;">—</th>
+                                    <th style="padding: 6px; text-align: center; color: white; font-size: 0.7rem;">—</th>
+                                </tr>
+                            </thead>
+                            <tbody id="timetableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- Notifications Page -->
+            <div class="page" id="notificationsPage">
+                <div class="page-header">
+                    <h2>الإشعارات</h2>
+                    <button class="btn btn-secondary btn-small" onclick="clearAllNotifications()">مسح الكل</button>
+                </div>
+                <div id="schoolNotificationsList"></div>
+            </div>
+
+            <!-- Permissions Page -->
+            <div class="page" id="permissionsPage">
+                <div class="page-header">
+                    <h2>الصلاحيات</h2>
+                </div>
+                <div class="page-card" id="accessControlCard">
+                    <div id="accessControlBody"></div>
+                </div>
+                <div class="page-card">
+                    <h3 style="margin-bottom: 16px;">مستويات الوصول داخل النظام</h3>
+                    <div id="rolesMatrix" class="info-grid"></div>
+                </div>
+                <div class="page-card" id="schoolIdentityCard">
+                    <h3 style="margin-bottom: 16px;">🏫 هوية المدرسة</h3>
+                    <div id="schoolIdentityInfo" class="info-grid"></div>
+                </div>
+
+<!-- Teacher Dashboard Page -->
+            <div class="page" id="teacherDashboardPage">
+                <div class="page-header">
+                    <h2>لوحة تحكم المعلم</h2>
+                </div>
+                <div id="teacherDashboardContent"></div>
+            </div>
+
+            <!-- Teacher Profile Page -->
+            <div class="page" id="teacherProfilePage">
+                <div class="page-header">
+                    <h2>الملف الشخصي</h2>
+                    <button class="btn btn-secondary btn-small" onclick="showPage('dashboard')">🏠 رجوع للوحة التحكم</button>
+                </div>
+                <div id="teacherProfileContent" class="teacher-profile">
+                    <div id="teacherProfileHero" class="teacher-profile-hero"></div>
+                    <div class="profile-tabs" role="tablist" aria-label="الملف الشخصي والإنجازات">
+                        <button type="button" class="profile-tab active" id="teacherProfileTab" role="tab" aria-selected="true" aria-controls="teacherProfilePanel" onclick="setTeacherProfileTab('profile')">📋 الملف الشخصي</button>
+                        <button type="button" class="profile-tab" id="teacherAchievementsTab" role="tab" aria-selected="false" aria-controls="teacherAchievementsPanel" onclick="setTeacherProfileTab('achievements')">🏆 الإنجازات</button>
+                    </div>
+                    <section class="profile-panel active" id="teacherProfilePanel" role="tabpanel" aria-labelledby="teacherProfileTab"></section>
+                    <section class="profile-panel" id="teacherAchievementsPanel" role="tabpanel" aria-labelledby="teacherAchievementsTab"></section>
+                </div>
+            </div>
+
+            <!-- Communication Page -->
+            <div class="page" id="communicationPage">
+                <div class="page-header">
+                    <h2 id="commPageTitle">المحادثات</h2>
+                    <div id="commTeacherSelector" style="display: none;">
+                        <select id="adminTeacherSelect" onchange="renderAdminTeacherChat()">
+                            <option value="">اختر المعلم</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="commTabs" style="display: none; gap: 8px; margin-bottom: 16px;">
+                    <button type="button" class="btn btn-secondary btn-small comm-tab active" data-comm-tab="director" onclick="setCommTab('director')">💬 المدير</button>
+                    <button type="button" class="btn btn-secondary btn-small comm-tab" data-comm-tab="classes" onclick="setCommTab('classes')">💬 محادثات الفصول</button>
+                </div>
+
+                <!-- Teacher: Director Chat -->
+                <div id="commDirectorPanel">
+                    <div class="page-card" style="margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 14px;">محادثة المدير</h3>
+                        <div id="directorMessages"></div>
+                        <div class="form-group" style="margin-top: 16px;">
+                            <textarea id="directorText" rows="2" placeholder="اكتب رسالة للمدير..." style="width: 100%; padding: 12px 16px; border-radius: 12px; border: 2px solid var(--border); background: var(--dark-card); color: var(--light); font-family: inherit;"></textarea>
+                            <button class="btn btn-primary btn-small" onclick="sendDirectorMessage()" style="margin-top: 8px;">إرسال</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Teacher: Class Chats -->
+                <div id="commClassesPanel" style="display: none;">
+                    <div class="page-card" style="margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 14px;">✉️ إرسال رسالة للفصل</h3>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>الفصل</label>
+                                <select id="commSendClass"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>النوع</label>
+                                <select id="commSendType">
+                                    <option value="lesson">شرح الدرس</option>
+                                    <option value="explanation">صورة السبورة</option>
+                                    <option value="assignment">واجب</option>
+                                    <option value="announcement">تنبيه للفصل</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>نص الرسالة</label>
+                            <textarea id="commSendText" rows="3" style="width: 100%; padding: 12px 16px; border-radius: 12px; border: 2px solid var(--border); background: var(--dark-card); color: var(--light); font-family: inherit;"></textarea>
+                        </div>
+                        <button class="btn btn-primary btn-small" onclick="sendClassMessage()">إرسال</button>
+                    </div>
+                    <div class="page-card" style="margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 14px;">📋 رسائل الفصل</h3>
+                        <select id="commClassFilter" onchange="renderClassChat()">
+                            <option value="">اختر الفصل</option>
+                        </select>
+                        <div id="classChatMessages" style="margin-top: 16px;"></div>
+                    </div>
+                </div>
+
+                <!-- Admin: Private Teacher Chat -->
+                <div id="commAdminPanel" style="display: none;">
+                    <div class="page-card" style="margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 14px;">محادثة مع المعلم</h3>
+                        <div id="adminMessages"></div>
+                        <div class="form-group" style="margin-top: 16px;">
+                            <textarea id="adminChatText" rows="2" placeholder="اكتب رسالة للمعلم..." style="width: 100%; padding: 12px 16px; border-radius: 12px; border: 2px solid var(--border); background: var(--dark-card); color: var(--light); font-family: inherit;"></textarea>
+                            <button class="btn btn-primary btn-small" onclick="sendAdminPrivateMessage()" style="margin-top: 8px;">إرسال</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Achievements Page -->
+            <div class="page" id="achievementsPage">
+                <div class="page-header">
+                    <h2>الإنجازات</h2>
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+                        <select id="achievementClassFilter" onchange="renderAchievements()">
+                            <option value="">جميع الفصول</option>
+                        </select>
+                        <select id="achievementTypeFilter" onchange="renderAchievements()">
+                            <option value="all">كل الأنواع</option>
+                            <option value="competition">مسابقة</option>
+                            <option value="activity">نشاط مدرسي</option>
+                            <option value="academic">إنجاز دراسي</option>
+                            <option value="participation">مشاركة مميزة</option>
+                            <option value="certificate">شهادة / تكريم</option>
+                        </select>
+                        <button class="btn btn-primary btn-small" id="addAchievementBtn" onclick="openAddAchievementModal()">+ إضافة إنجاز</button>
+                    </div>
+                </div>
+                <div id="achievementsSummary" style="display: none;"></div>
+                <div class="page-card" id="achievementFormCard" style="margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 20px;">إضافة إنجاز جديد</h3>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>الصف / الفصل</label>
+                            <select id="achievementPageClass" onchange="onAchievementClassChange()"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>الطالب</label>
+                            <select id="achievementPageStudent"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>نوع الإنجاز</label>
+                            <select id="achievementPageType">
+                                <option value="competition">مسابقة</option>
+                                <option value="activity">نشاط مدرسي</option>
+                                <option value="academic">إنجاز دراسي</option>
+                                <option value="participation">مشاركة مميزة</option>
+                                <option value="certificate">شهادة / تكريم</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>التاريخ</label>
+                            <input type="date" id="achievementPageDate">
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label>عنوان الإنجاز</label>
+                            <input type="text" id="achievementPageTitle" placeholder="مثال: المركز الأول في مسابقة الرياضيات">
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label>وصف الإنجاز</label>
+                            <textarea id="achievementPageDescription" rows="3" style="width: 100%; padding: 12px 16px; border-radius: 12px; border: 2px solid var(--border); background: var(--dark-card); color: var(--light); font-family: inherit;" placeholder="وصف مختصر للإنجاز"></textarea>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+                        <button class="btn btn-secondary btn-small" onclick="resetAchievementForm()">مسح الحقول</button>
+                        <button class="btn btn-primary btn-small" id="achievementPageSaveBtn" onclick="saveAchievementInline()">حفظ الإنجاز</button>
+                    </div>
+                </div>
+                <div class="page-card">
+                    <h3 style="margin-bottom: 20px;">الإنجازات السابقة</h3>
+                    <div id="achievementsGrid"></div>
+                </div>
+            </div>
+
+                <!-- Exams Page -->
+                <div class="page" id="examsPage">
+                    <div class="page-header">
+                        <div>
+                            <h2 id="examsPageTitle">الامتحانات والنتائج</h2>
+                            <p id="examsPageSubtitle" class="form-hint">متابعة الامتحانات والنتائج في مكان واحد.</p>
+                        </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <button class="btn btn-primary btn-small" id="addExamBtn" onclick="openAddExamModal()">+ إضافة امتحان إلكتروني</button>
+                            <button class="btn btn-secondary btn-small" id="addScheduledExamBtn" onclick="openScheduledExamModal()">+ تسجيل موعد ورقي</button>
+                        </div>
+                    </div>
+                    <div id="examOverview" aria-live="polite"></div>
+                    <section class="page-card" aria-label="دورة الامتحان" style="margin-bottom:18px;">
+                        <h3 style="margin-bottom:12px;">دورة الامتحان والنتيجة</h3>
+                        <div class="dashboard-grid">
+                            <p>١. إنشاء الامتحان وتحديد الطلاب</p><p>٢. إتاحته للطالب من حساب ولي الأمر</p>
+                            <p>٣. الحل والتسليم والتصحيح</p><p>٤. مراجعة الإدارة واعتماد النتيجة</p>
+                            <p>٥. نشر النتيجة وربطها بسجل الدرجات</p>
+                        </div>
+                    </section>
+                    <section id="examWorkspaceGuide" class="dashboard-grid" style="margin-bottom:18px;"></section>
+                    <div class="page-card" id="parentExamStudentCard" style="display:none;">
+                        <label for="parentExamStudent">الطالب الذي سيؤدي الامتحان</label>
+                        <select id="parentExamStudent" onchange="renderExams()"></select>
+                        <p class="form-hint">تُسجل المحاولة والنتيجة باسم الطالب المختار، وليس باسم حساب ولي الأمر.</p>
+                    </div>
+                    <div class="filters-bar">
+                        <select id="examClassFilter" onchange="renderExams()"><option value="">اختر الفصل</option></select>
+                        <select id="examTypeFilter" onchange="renderExams()">
+                            <option value="all">الكل</option><option value="monthly">شهرية</option>
+                            <option value="midterm">نصف الفصل</option><option value="final">نهائي</option>
+                            <option value="practice">تدريبية</option>
+                        </select>
+                    </div>
+                    <div id="examsGrid" class="dashboard-grid" aria-live="polite"></div>
+                    <div id="examTakingPanel"></div>
+                    <section id="examResultsSection" class="page-card" style="display:none;">
+                        <h3 id="examResultsTitle" style="margin-bottom:16px;">النتائج المنشورة</h3><div id="examResultsList"></div>
+                    </section>
+                    <section id="examAttemptsSection" class="page-card" style="display:none;">
+                        <h3 style="margin-bottom:16px;">محاولات الطلاب ومراجعة النتائج</h3>
+                        <div id="examAttemptsList"></div><div id="examAttemptReview"></div>
+                    </section>
+                </div>
+
+                <!-- Parent Portal Page -->
+                <div class="page" id="parentPortalPage">
+                    <div class="page-header">
+                        <h2>بوابة ولي الأمر</h2>
+                    </div>
+                    <div id="parentPortalContent"></div>
+                </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="createExamModal">
+        <div class="modal" style="max-width:900px;">
+            <div class="modal-header"><h3>إنشاء امتحان إلكتروني</h3><button type="button" class="modal-close" onclick="closeModal('createExamModal')">&times;</button></div>
+            <div class="modal-body">
+                <div class="form-grid-2">
+                    <div class="form-group"><label for="newExamTitle">اسم الامتحان</label><input id="newExamTitle" type="text" placeholder="مثال: امتحان شهر أكتوبر" oninput="updateExamSummary()"></div>
+                    <div class="form-group"><label for="newExamClass">الفصل المستهدف</label><select id="newExamClass" onchange="updateExamStudentTargets()"></select></div>
+                    <div class="form-group"><label for="newExamSubject">المادة</label><select id="newExamSubject" onchange="updateExamSummary()"></select></div>
+                    <div class="form-group"><label for="newExamType">نوع الامتحان</label><select id="newExamType"><option value="monthly">امتحان شهري</option><option value="midterm">امتحان نصف الفصل</option><option value="final">امتحان نهائي</option><option value="practice">امتحان تدريبي</option></select></div>
+                    <div class="form-group"><label for="newExamSemester">الفصل الدراسي</label><select id="newExamSemester"><option value="1">الفصل الدراسي الأول</option><option value="2">الفصل الدراسي الثاني</option></select></div>
+                    <div class="form-group"><label for="newExamDuration">المدة بالدقائق</label><input id="newExamDuration" type="number" min="1" max="300" value="30" oninput="updateExamSummary()"></div>
+                    <div class="form-group"><label for="newExamStartDate">متاح من تاريخ</label><input id="newExamStartDate" type="date"></div>
+                    <div class="form-group"><label for="newExamEndDate">آخر موعد للحل</label><input id="newExamEndDate" type="date"></div>
+                </div>
+                <div class="form-group"><label for="newExamTargetMode">الطلاب المستهدفون</label><select id="newExamTargetMode" onchange="updateExamStudentTargets()"><option value="class">كل طلاب الفصل</option><option value="selected">طلاب محددون</option></select><div id="newExamStudentTargets" style="margin-top:10px;"></div></div>
+                <div class="page-card"><h4>أسئلة الامتحان</h4><div id="newExamQuestions"></div><button type="button" class="btn btn-secondary btn-small" onclick="addExamQuestion()">+ إضافة سؤال</button></div>
+                <p id="newExamSummary" class="form-hint" style="margin-top:12px;"></p>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('createExamModal')">إلغاء</button><button type="button" class="btn btn-primary" onclick="saveNewExam('draft')">حفظ كمسودة</button><button type="button" class="btn btn-primary" onclick="saveNewExam('published')">حفظ ونشر</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="scheduledExamModal">
+        <div class="modal" style="max-width:760px;">
+            <div class="modal-header"><h3>تسجيل موعد امتحان ورقي</h3><button type="button" class="modal-close" onclick="closeModal('scheduledExamModal')">&times;</button></div>
+            <div class="modal-body">
+                <div class="form-grid-2">
+                    <div class="form-group"><label for="scheduledExamTitle">اسم الامتحان</label><input id="scheduledExamTitle" type="text" placeholder="مثال: امتحان الرياضيات الورقي"></div>
+                    <div class="form-group"><label for="scheduledExamClass">الفصل</label><select id="scheduledExamClass" onchange="updateScheduledExamTargets()"></select></div>
+                    <div class="form-group"><label for="scheduledExamSubject">المادة</label><select id="scheduledExamSubject"></select></div>
+                    <div class="form-group"><label for="scheduledExamType">نوع الامتحان</label><select id="scheduledExamType"><option value="monthly">شهري</option><option value="midterm">نصف الفصل</option><option value="final">نهائي</option><option value="practice">تدريبي</option></select></div>
+                    <div class="form-group"><label for="scheduledExamSemester">الفصل الدراسي</label><select id="scheduledExamSemester"><option value="1">الفصل الدراسي الأول</option><option value="2">الفصل الدراسي الثاني</option></select></div>
+                    <div class="form-group"><label for="scheduledExamDate">الموعد</label><input id="scheduledExamDate" type="date"></div>
+                    <div class="form-group"><label for="scheduledExamTime">الوقت (اختياري)</label><input id="scheduledExamTime" type="time"></div>
+                    <div class="form-group"><label for="scheduledExamTargetMode">الطلاب المستهدفون</label><select id="scheduledExamTargetMode" onchange="updateScheduledExamTargets()"><option value="class">كل طلاب الفصل</option><option value="selected">طلاب محددون</option></select></div>
+                </div>
+                <div id="scheduledExamStudentTargets" class="form-group"></div>
+                <div class="form-group"><label for="scheduledExamInstructions">التعليمات (اختياري)</label><textarea id="scheduledExamInstructions" rows="3"></textarea></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('scheduledExamModal')">إلغاء</button><button type="button" class="btn btn-primary" onclick="saveScheduledExam()">حفظ الموعد</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="addAchievementModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>إضافة إنجاز</h3>
+                <button class="modal-close" onclick="closeModal('addAchievementModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>الطالب</label>
+                    <select id="achievementStudent"></select>
+                </div>
+                <div class="form-group">
+                    <label>نوع الإنجاز</label>
+                    <select id="achievementType">
+                        <option value="competition">مسابقة</option>
+                        <option value="activity">نشاط مدرسي</option>
+                        <option value="academic">إنجاز دراسي</option>
+                        <option value="participation">مشاركة مميزة</option>
+                        <option value="certificate">شهادة / تكريم</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>عنوان الإنجاز</label>
+                    <input type="text" id="achievementTitle" placeholder="مثال: المركز الأول في مسابقة الرياضيات">
+                </div>
+                <div class="form-group">
+                    <label>التاريخ</label>
+                    <input type="date" id="achievementDate">
+                </div>
+                <div class="form-group">
+                    <label>وصف مختصر</label>
+                    <textarea id="achievementDescription" rows="2" style="width: 100%; padding: 12px 16px; border-radius: 12px; border: 2px solid var(--border); background: var(--dark-card); color: var(--light); font-family: inherit;"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('addAchievementModal')">إلغاء</button>
+                <button class="btn btn-primary" onclick="saveAchievement()">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="studentProfileModal">
+        <div class="modal" style="max-width: 650px;">
+            <div class="modal-header">
+                <h3 id="studentProfileTitle">ملف الطالب</h3>
+                <button class="modal-close" onclick="closeModal('studentProfileModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="studentProfileBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('studentProfileModal')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="addClassModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>إضافة فصل جديد</h3>
+                <button class="modal-close" onclick="closeModal('addClassModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>اسم الفصل</label>
+                    <input type="text" id="newClassName" placeholder="مثال: 1/A" oninput="previewNewClassId()">
+                </div>
+                <div class="form-group">
+                    <label>Class ID — كود الفصل</label>
+                    <input type="text" id="newClassId" placeholder="يتم توليده تلقائيًا" readonly>
+                    <div class="form-hint">الكود يميز الفصل عن غيره حتى لو تكرر الاسم في مرحلة أو صف آخر.</div>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>المرحلة التعليمية</label>
+                        <select id="newClassStage" onchange="previewNewClassId()"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>الصف</label>
+                        <input type="text" id="newClassGrade" placeholder="مثال: الأول" oninput="previewNewClassId()">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>الحد الأقصى للطلاب</label>
+                    <input type="number" id="newClassMax" value="30" min="1">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('addClassModal')">إلغاء</button>
+                <button class="btn btn-primary" onclick="addNewClass()">إضافة</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="addStudentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>إضافة طالب جديد</h3>
+                <button class="modal-close" onclick="closeModal('addStudentModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>اسم الطالب</label>
+                    <input type="text" id="newStudentName" placeholder="مثال: محمد أحمد سليمان">
+                </div>
+                <div class="form-group">
+                    <label>Student ID</label>
+                    <input type="text" id="newStudentCode" placeholder="يتم توليده تلقائيًا" readonly>
+                    <div class="form-hint">يتولد مرة واحدة عند تسجيل الطالب ويظل ثابتًا معه.</div>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>المرحلة</label>
+                        <select id="newStudentStage" onchange="onStudentStageChange()"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>الصف</label>
+                        <select id="newStudentGrade" onchange="onStudentGradeChange()"></select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>الفصل</label>
+                    <select id="newStudentClass"></select>
+                </div>
+                <div class="form-group">
+                    <label>المدرسة</label>
+                    <input type="text" id="newStudentSchool" readonly>
+                    <div class="form-hint">يتم تحديدها تلقائيًا حسب الحساب الذي سجّل الدخول.</div>
+                </div>
+
+                <hr style="border: none; border-top: 1px solid var(--border); margin: 20px 0;">
+
+                <h4 style="margin-bottom: 12px;">بيانات ولي الأمر</h4>
+                <div class="form-hint" style="margin-bottom: 12px;">يتم إنشاء حساب دخول لولي الأمر تلقائيًا من هذه البيانات، ولا يُسجَّل في الإعدادات.</div>
+                <div class="form-group">
+                    <label>اسم ولي الأمر</label>
+                    <input type="text" id="newStudentParentName" placeholder="اسم ولي الأمر" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>رقم ولي الأمر</label>
+                    <input type="tel" id="newStudentParentPhone" placeholder="رقم ولي الأمر" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>رقم ولي الأمر (PAR) للنظام</label>
+                    <input type="text" id="newStudentParentCode" placeholder="يتم توليده تلقائيًا" readonly>
+                </div>
+                <div class="form-group">
+                    <label>كلمة مرور ولي الأمر</label>
+                    <input type="password" id="newStudentParentPassword" placeholder="8 أحرف على الأقل مع حرف ورقم ورمز" autocomplete="new-password">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('addStudentModal')">إلغاء</button>
+                <button class="btn btn-primary" onclick="addNewStudent()">إضافة</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="classFileModal">
+        <div class="modal" style="max-width: 760px;">
+            <div class="modal-header">
+                <h3 id="classFileTitle">ملف الفصل</h3>
+                <button class="modal-close" onclick="closeModal('classFileModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="classFileBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('classFileModal')">إغلاق</button>
+                <button class="btn btn-primary" onclick="saveClassTeachers()">حفظ المعلمين</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="teacherClassesModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="teacherClassesTitle">تحديد فصول المعلم</h3>
+                <button class="modal-close" onclick="closeModal('teacherClassesModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="teacherClassesBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('teacherClassesModal')">إلغاء</button>
+                <button class="btn btn-primary" onclick="saveTeacherClasses()">حفظ الفصول</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="absentConfirmModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>تأكيد تسجيل الغياب</h3>
+                <button class="modal-close" onclick="closeModal('absentConfirmModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>الطلاب الغائبون:</p>
+                <div id="absentConfirmList" style="margin-top: 15px;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('absentConfirmModal')">إلغاء</button>
+                <button class="btn btn-success" onclick="confirmAttendance()">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editClassModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>تعديل الفصل</h3>
+                <button class="modal-close" onclick="closeModal('editClassModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Class ID — كود الفصل</label>
+                    <input type="text" id="editClassId" readonly>
+                    <div class="form-hint">كود الفصل ثابت ولا يتغير.</div>
+                </div>
+                <div class="form-group">
+                    <label>اسم الفصل</label>
+                    <input type="text" id="editClassName" placeholder="أدخل اسم الفصل">
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>المرحلة التعليمية</label>
+                        <select id="editClassStage"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>الصف</label>
+                        <input type="text" id="editClassGrade" placeholder="مثال: الأول">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>الحد الأقصى للطلاب</label>
+                    <input type="number" id="editClassMax" min="1">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger" onclick="deleteClass()">حذف الفصل</button>
+                <button class="btn btn-success" onclick="saveClassEdit()">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="resetAttendanceModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>🔄 إعادة تعيين الحضور والغياب</h3>
+                <button class="modal-close" onclick="closeModal('resetAttendanceModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="text-align: center; padding: 20px 0;">
+                    <div style="font-size: 3rem; margin-bottom: 15px;">⚠️</div>
+                    <p style="margin-bottom: 15px; color: var(--danger); font-size: 1.1rem;">هل أنت متأكد؟</p>
+                    <p style="color: var(--light-muted);">سيتم حذف كل سجلات الحضور والغياب</p>
+                    <p style="color: var(--light-muted);">الطلاب والفصول ستبقى محفوظة</p>
+                </div>
+                <div class="form-group">
+                    <label>اكتب "تأكيد" للمتابعة:</label>
+                    <input type="text" id="resetConfirmText" placeholder="تأكيد">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('resetAttendanceModal')">إلغاء</button>
+                <button class="btn btn-danger" onclick="confirmResetAttendance()">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="archivedTermModal">
+        <div class="modal" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3>📦 آخر ترم محفوظ</h3>
+                <button class="modal-close" onclick="closeModal('archivedTermModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="archivedTermContent">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('archivedTermModal')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <div id="firebaseSyncStatus" class="firebase-sync-status" role="status" aria-live="polite" style="display:none;">
+        <span id="firebaseSyncMessage"></span>
+        <button type="button" class="btn btn-secondary btn-small" id="firebaseSyncRetryButton" onclick="retryFirebaseSync()">إعادة المحاولة</button>
+    </div>
+
+    <div class="modal-overlay" id="addTeacherModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>إضافة معلم جديد</h3>
+                <button class="modal-close" onclick="closeModal('addTeacherModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>اسم المعلم</label>
+                    <input type="text" id="newTeacherName" placeholder="أدخل اسم المعلم">
+                </div>
+                <div class="form-group">
+                    <label>المادة / التخصص</label>
+                    <select id="newTeacherSubject">
+                        <option value="رياضيات">رياضيات</option>
+                        <option value="علوم">علوم</option>
+                        <option value="لغة عربية">لغة عربية</option>
+                        <option value="لغة إنجليزية">لغة إنجليزية</option>
+                        <option value="تاريخ">تاريخ</option>
+                        <option value="جغرافيا">جغرافيا</option>
+                        <option value="فيزياء">فيزياء</option>
+                        <option value="كيمياء">كيمياء</option>
+                        <option value="أحياء">أحياء</option>
+                        <option value="تربية الفنية">تربية الفنية</option>
+                        <option value="التربية الإسلامية">التربية الإسلامية</option>
+                        <option value="حاسوب">حاسوب</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>رقم الهاتف</label>
+                    <input type="tel" id="newTeacherPhone" placeholder="رقم الهاتف">
+                </div>
+                <div class="form-group">
+                    <label>البريد الإلكتروني</label>
+                    <input type="email" id="newTeacherEmail" placeholder="البريد الإلكتروني">
+                </div>
+
+                <hr style="border: none; border-top: 1px solid var(--border); margin: 16px 0;">
+
+                <h4 style="margin-bottom: 12px;">حساب دخول المعلم</h4>
+                <div class="form-hint" style="margin-bottom: 12px;">يتم إنشاء حساب المعلم من هنا مباشرة. إذا تركت اسم المستخدم فارغًا سيُولَّد تلقائيًا.</div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>اسم المستخدم</label>
+                        <input type="text" id="newTeacherUsername" placeholder="username" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label>كلمة المرور</label>
+                        <input type="password" id="newTeacherPassword" placeholder="8 أحرف على الأقل مع حرف ورقم ورمز" autocomplete="new-password">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('addTeacherModal')">إلغاء</button>
+                <button class="btn btn-primary" onclick="addNewTeacher()">إضافة</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editTimetableModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>تعديل الحصة</h3>
+                <button class="modal-close" onclick="closeModal('editTimetableModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>المادة</label>
+                    <select id="timetableSubject">
+                        <option value="رياضيات">رياضيات</option>
+                        <option value="علوم">علوم</option>
+                        <option value="لغة عربية">لغة عربية</option>
+                        <option value="لغة إنجليزية">لغة إنجليزية</option>
+                        <option value="تاريخ">تاريخ</option>
+                        <option value="جغرافيا">جغرافيا</option>
+                        <option value="فيزياء">فيزياء</option>
+                        <option value="كيمياء">كيمياء</option>
+                        <option value="أحياء">أحياء</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>المعلم</label>
+                    <select id="timetableTeacher"></select>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>بداية الحصة</label>
+                        <input type="time" id="timetableStartTime">
+                    </div>
+                    <div class="form-group">
+                        <label>نهاية الحصة</label>
+                        <input type="time" id="timetableEndTime">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger" onclick="deleteTimetableSlot()">حذف الحصة</button>
+                <button class="btn btn-secondary" onclick="closeModal('editTimetableModal')">إلغاء</button>
+                <button class="btn btn-primary" onclick="saveTimetableSlot()">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="copyTimetableModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>نسخ جدول الحصص</h3>
+                <button class="modal-close" onclick="closeModal('copyTimetableModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>الفصل المصدر</label>
+                    <select id="copyTimetableSource"></select>
+                </div>
+                <div class="form-group">
+                    <label>الفصل الهدف</label>
+                    <select id="copyTimetableTarget"></select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('copyTimetableModal')">إلغاء</button>
+                <button class="btn btn-primary" onclick="executeCopyTimetable()">نسخ الجدول</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="addIncidentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>إنشاء مشكلة جديدة</h3>
+                <button class="modal-close" onclick="closeModal('addIncidentModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>عنوان المشكلة</label>
+                    <input type="text" id="incidentTitle" placeholder="أدخل عنوان المشكلة">
+                </div>
+                <div class="form-group">
+                    <label>الفصل (اختياري)</label>
+                    <select id="incidentClass"></select>
+                </div>
+                <div class="form-group">
+                    <label>الطالب (اختياري)</label>
+                    <select id="incidentStudent"></select>
+                </div>
+                <div class="form-group">
+                    <label>نوع المشكلة</label>
+                    <select id="incidentType">
+                        <option value="general">عامة</option>
+                        <option value="absence"> غياب متكرر</option>
+                        <option value="behavior">سلوك</option>
+                        <option value="academic">تحصيلي</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>الوصف</label>
+                    <textarea id="incidentDescription" placeholder="أدخل وصف المشكلة" style="width: 100%; padding: 12px; border-radius: 12px; border: 2px solid var(--border); background: var(--dark-card); color: var(--light); min-height: 100px;"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('addIncidentModal')">إلغاء</button>
+                <button class="btn btn-primary" onclick="createNewIncident()">إنشاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- School Setup Wizard -->
+    <div class="wizard-screen" id="setupWizard">
+        <div class="wizard-header">
+            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;">
+                <h1 style="text-align: start;">🏫 Complete Your School Information</h1>
+                <button type="button" class="btn btn-secondary btn-small" id="wizardCancelBtn" onclick="cancelSchoolSetup()">✕ إغلاق</button>
+            </div>
+            <p>تم إنشاء حساب المدرسة بنجاح. قبل استخدام النظام، يرجى استكمال معلومات المدرسة.</p>
+            <div class="wizard-steps" id="wizardSteps"></div>
+            <div class="wizard-progress">
+                <div class="wizard-progress-bar" id="wizardProgressBar"></div>
+            </div>
+        </div>
+        <div class="wizard-body wizard-featured-card">
+            <div class="wizard-step" id="wizardStep1">
+                <div class="wizard-step-title">🏫 School Information</div>
+                <div class="wizard-step-desc">المعلومات الأساسية للمدرسة</div>
+                <div class="wizard-grid">
+                    <div>
+                        <label class="field-label">اسم المدرسة <span class="required">*</span></label>
+                        <input type="text" class="field-input" id="suSchoolName">
+                        <div class="field-error" id="errSuSchoolName"></div>
+                    </div>
+                    <div>
+                        <label class="field-label">كود المدرسة</label>
+                        <input type="text" class="field-input" id="suSchoolCode" readonly>
+                    </div>
+                    <div>
+                        <label class="field-label">نوع المدرسة</label>
+                        <select class="field-select" id="suSchoolType">
+                            <option value="government">Government — حكومي</option>
+                            <option value="private">Private — خاص</option>
+                            <option value="official">Official — رسمي</option>
+                            <option value="other">Other — أخرى</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label">الهاتف</label>
+                        <input type="tel" class="field-input" id="suPhone" placeholder="اختياري">
+                    </div>
+                    <div>
+                        <label class="field-label">البريد الإلكتروني</label>
+                        <input type="email" class="field-input" id="suEmail" placeholder="اختياري">
+                    </div>
+                    <div>
+                        <label class="field-label">شعار المدرسة</label>
+                        <div class="logo-upload-area" id="setupLogoArea" onclick="document.getElementById('setupLogoInput').click()">
+                            <input type="file" id="setupLogoInput" accept="image/png,image/jpeg,image/jpg" onchange="handleSetupLogo(this)" style="display:none;">
+                            <div class="logo-preview" id="setupLogoPreview">
+                                <span>🖼️ اضغط لرفع الشعار</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="field-label">صورة المدرسة</label>
+                        <div class="logo-upload-area" id="setupImageArea" onclick="document.getElementById('setupImageInput').click()">
+                            <input type="file" id="setupImageInput" accept="image/png,image/jpeg,image/jpg" onchange="handleSetupImage(this)" style="display:none;">
+                            <div class="logo-preview" id="setupImagePreview">
+                                <span>🏫 اضغط لرفع صورة المدرسة</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wizard-step" id="wizardStep2">
+                <div class="wizard-step-title">📍 School Location</div>
+                <div class="wizard-step-desc">موقع المدرسة</div>
+                <div class="wizard-grid">
+                    <div>
+                        <label class="field-label">المحافظة <span class="required">*</span></label>
+                        <select class="field-select" id="suGovernorate"></select>
+                        <div class="field-error" id="errSuGovernorate"></div>
+                    </div>
+                    <div>
+                        <label class="field-label">المدينة / المركز <span class="required">*</span></label>
+                        <input type="text" class="field-input" id="suCity" placeholder="مثال: مدينة دمنهور">
+                        <div class="field-error" id="errSuCity"></div>
+                    </div>
+                    <div class="wizard-full">
+                        <label class="field-label">العنوان بالتفصيل <span class="required">*</span></label>
+                        <textarea class="field-textarea" id="suAddress" placeholder="الشارع، علامة مميزة، أقرب نقطة دالة"></textarea>
+                        <div class="field-error" id="errSuAddress"></div>
+                    </div>
+                    <div class="wizard-full">
+                        <label class="field-label">📍 تحديد موقع المدرسة</label>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                            <button type="button" class="btn btn-secondary btn-small" onclick="useGpsLocation()">🛰️ Use GPS Location</button>
+                            <button type="button" class="btn btn-secondary btn-small" id="suOpenMapBtn" onclick="openSetupInMap()" style="display:none;">🗺️ Open in Map</button>
+                            <span id="gpsStatus" style="font-size: 0.82rem; color: var(--light-muted);"></span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="field-label">Latitude</label>
+                        <input type="text" class="field-input" id="suLat" placeholder="0.000000" inputmode="decimal">
+                    </div>
+                    <div>
+                        <label class="field-label">Longitude</label>
+                        <input type="text" class="field-input" id="suLng" placeholder="0.000000" inputmode="decimal">
+                    </div>
+                </div>
+            </div>
+
+            <div class="wizard-step" id="wizardStep3">
+                <div class="wizard-step-title">🏢 School Building</div>
+                <div class="wizard-step-desc">مبنى المدرسة — الأساسيات إجبارية والباقي اختياري</div>
+                <div class="wizard-grid">
+                    <div>
+                        <label class="field-label">عدد الأدوار <span class="required">*</span></label>
+                        <input type="number" class="field-input" id="suFloors" min="1" value="1">
+                        <div class="field-error" id="errSuFloors"></div>
+                    </div>
+                    <div>
+                        <label class="field-label">عدد الفصول <span class="required">*</span></label>
+                        <input type="number" class="field-input" id="suClassrooms" min="1" value="1">
+                        <div class="field-error" id="errSuClassrooms"></div>
+                    </div>
+                    <div>
+                        <label class="field-label">عدد المعامل</label>
+                        <input type="number" class="field-input" id="suLabs" min="0" value="0">
+                    </div>
+                    <div>
+                        <label class="field-label">عدد الملاعب</label>
+                        <input type="number" class="field-input" id="suPlaygrounds" min="0" value="0">
+                    </div>
+                    <div class="wizard-full" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                        <label class="toggle-row" id="tglLibrary">
+                            <input type="checkbox" id="suLibrary"><span>📚 Library — مكتبة</span>
+                        </label>
+                        <label class="toggle-row" id="tglComputerLab">
+                            <input type="checkbox" id="suComputerLab"><span>💻 Computer Lab — معمل كمبيوتر</span>
+                        </label>
+                        <label class="toggle-row" id="tglMedicalRoom">
+                            <input type="checkbox" id="suMedicalRoom"><span>🩺 Medical Room — عيادة</span>
+                        </label>
+                        <label class="toggle-row" id="tglTheater">
+                            <input type="checkbox" id="suTheater"><span>🎭 Theater — مسرح</span>
+                        </label>
+                    </div>
+                    <div class="wizard-full">
+                        <label class="field-label">مرافق أخرى</label>
+                        <input type="text" class="field-input" id="suOtherFacilities" placeholder="مثال: صالة ألعاب، غرفة مصادر، مصلى">
+                    </div>
+                </div>
+            </div>
+
+            <div class="wizard-step" id="wizardStep4">
+                <div class="wizard-step-title">🎓 Educational Stages</div>
+                <div class="wizard-step-desc">اختر المراحل التعليمية ثم حدد عدد فصول كل صف</div>
+                <div class="wizard-grid" style="margin-bottom: 20px;">
+                    <label class="toggle-row" id="tglStage_kg">
+                        <input type="checkbox" data-stage="kg" onchange="toggleStage('kg', this.checked)"><span>KG</span>
+                    </label>
+                    <label class="toggle-row" id="tglStage_primary">
+                        <input type="checkbox" data-stage="primary" onchange="toggleStage('primary', this.checked)"><span>Primary</span>
+                    </label>
+                    <label class="toggle-row" id="tglStage_preparatory">
+                        <input type="checkbox" data-stage="preparatory" onchange="toggleStage('preparatory', this.checked)"><span>Preparatory</span>
+                    </label>
+                    <label class="toggle-row" id="tglStage_secondary">
+                        <input type="checkbox" data-stage="secondary" onchange="toggleStage('secondary', this.checked)"><span>Secondary</span>
+                    </label>
+                </div>
+                <div class="field-error" id="errStages" style="margin-bottom: 14px;">اختر مرحلة واحدة على الأقل</div>
+                <div id="stageGradesContainer"></div>
+            </div>
+
+            <div class="wizard-step" id="wizardStep5">
+                <div class="wizard-step-title">👨‍🏫 Teachers</div>
+                <div class="wizard-step-desc">يمكنك تخطي هذه الخطوة وإضافة المعلمين لاحقًا. أنشئ حساب الدخول هنا؛ وسيحدد المدير الفصول من إدارة المعلمين بعد ذلك.</div>
+                <div id="setupTeachersList"></div>
+                <button type="button" class="btn btn-secondary btn-small" onclick="addSetupTeacherRow()">+ Add Teacher</button>
+            </div>
+
+            <div class="wizard-step" id="wizardStepDone">
+                <div class="setup-complete">
+                    <div class="big-icon">✅</div>
+                    <h2>School Setup Complete</h2>
+                    <p>تم تسجيل معلومات المدرسة بنجاح.</p>
+                    <p style="color: var(--light-muted); font-size: 0.9rem;">حسابات المعلمين تم إنشاؤها بالبيانات التي كتبتها — سلّم لكل معلم اسم المستخدم وكلمة المرور الخاصين به بأمان.</p>
+                    <button type="button" class="btn btn-primary" onclick="finishSetupAndGoToDashboard()">🚀 Go to Dashboard</button>
+                </div>
+            </div>
+
+            <div class="wizard-footer" id="wizardFooter">
+                <button type="button" class="btn btn-secondary" id="wizardBackBtn" onclick="wizardGoBack()"><span class="dir-arrow" aria-hidden="true">←</span> <span data-i18n="wizard.previous">السابق</span></button>
+                <div class="spacer"></div>
+                <button type="button" class="btn btn-primary" id="wizardNextBtn" onclick="wizardGoNext()"><span data-i18n="wizard.next">التالي</span> <span class="dir-arrow" aria-hidden="true">←</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Central Administration App -->
+    <div class="central-app" id="centralApp">
+        <header class="central-topbar">
+            <div class="central-brand">
+                <span>🏢 <span data-i18n="central.brand">الإدارة المركزية</span></span>
+                <small data-i18n="central.subtitle">الإدارة المركزية — مراقبة وإدارة المدارس</small>
+            </div>
+            <div class="central-actions">
+                <div class="lang-selector-container">
+                    <button type="button" class="lang-btn" onclick="toggleLangMenu('header')">
+                        <span id="adminLangBtnText">🌐 العربية</span> ▾
+                    </button>
+                    <div class="lang-dropdown" id="adminLangDropdown">
+                        <div class="lang-option" onclick="selectLanguage('ar')">🇪🇬 العربية</div>
+                        <div class="lang-option" onclick="selectLanguage('en')">🇬🇧 English</div>
+                    </div>
+                </div>
+                <button class="theme-toggle" data-theme-toggle onclick="toggleTheme()" title="تغيير السمة">🌙</button>
+                <button class="btn btn-secondary btn-small" onclick="showAdminNotifications()">🔔 <span id="adminNotifBadge">0</span></button>
+                <span id="adminUserLabel" style="font-size: 0.85rem; color: var(--light-muted);"></span>
+                <button class="btn btn-danger btn-small" onclick="centralLogout()">🚪 خروج</button>
+            </div>
+        </header>
+        <div class="central-body">
+            <nav class="central-nav">
+                <div class="central-nav-item active" data-page="overview" onclick="centralShowPage('overview')">📊 نظرة عامة</div>
+                <div class="central-nav-item" data-page="schools" onclick="centralShowPage('schools')">🏫 المدارس</div>
+                <div class="central-nav-item" data-page="notifications" onclick="centralShowPage('notifications')">🔔 الإشعارات</div>
+                <div class="central-nav-item" data-page="permissions" onclick="centralShowPage('permissions')">🔐 الصلاحيات</div>
+            </nav>
+            <main class="central-main">
+                <div class="central-page active" id="centralOverviewPage">
+                    <div class="central-page-title">📊 <span data-i18n="central.overview">نظرة عامة على النظام</span></div>
+                    <div class="overview-grid" id="centralOverviewGrid"></div>
+                    <div class="central-page-title" style="font-size: 1.1rem;">🔎 <span data-i18n="central.searchSchools">البحث عن المدارس</span></div>
+                    <div class="page-card" style="margin-bottom: 20px;">
+                        <div class="search-box" style="margin-bottom: 14px;">
+                            <input type="text" id="centralSearchInput" placeholder="ابحث باسم المدرسة أو كود المدرسة..." oninput="renderCentralSchools()" style="width: 100%;">
+                        </div>
+                        <div class="filters-bar" style="display: flex; gap: 12px; flex-wrap: wrap;">
+                            <select id="centralFilterGovernorate" onchange="renderCentralSchools()">
+                                <option value="">كل المحافظات</option>
+                            </select>
+                            <select id="centralFilterStage" onchange="renderCentralSchools()">
+                                <option value="">كل المراحل</option>
+                                <option value="kg">KG</option>
+                                <option value="primary">Primary</option>
+                                <option value="preparatory">Preparatory</option>
+                                <option value="secondary">Secondary</option>
+                            </select>
+                            <select id="centralFilterStatus" onchange="renderCentralSchools()">
+                                <option value="">كل الحالات</option>
+                                <option value="active">🟢 Active</option>
+                                <option value="incomplete">🟡 Incomplete</option>
+                                <option value="suspended">🔴 Suspended</option>
+                            </select>
+                            <select id="centralFilterType" onchange="renderCentralSchools()">
+                                <option value="">كل الأنواع</option>
+                                <option value="government">حكومي</option>
+                                <option value="private">خاص</option>
+                                <option value="official">رسمي</option>
+                                <option value="other">أخرى</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="central-page-title" style="font-size: 1.1rem;">🏫 <span data-i18n="central.registeredSchools">المدارس المسجلة</span></div>
+                    <div id="centralSchoolsList"></div>
+                </div>
+
+                <div class="central-page" id="centralSchoolsPage">
+                    <div class="central-page-title">🏫 جميع المدارس</div>
+                    <div id="centralSchoolsListAll"></div>
+                </div>
+
+                <div class="central-page" id="centralProfilePage">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap;">
+                        <button class="btn btn-secondary btn-small" onclick="centralShowPage('overview')"><span class="dir-arrow" aria-hidden="true">←</span> <span data-i18n="central.backToSchools">رجوع للمدارس</span></button>
+                        <div class="central-page-title" id="profileTitle" style="margin-bottom: 0;"></div>
+                    </div>
+                    <div class="profile-tabs" id="profileTabs"></div>
+                    <div id="profilePanels"></div>
+                </div>
+
+                <div class="central-page" id="centralNotificationsPage">
+                    <div class="central-page-title">🔔 <span data-i18n="central.notifications">الإشعارات</span></div>
+                    <div id="centralNotificationsList"></div>
+                </div>
+
+                <div class="central-page" id="centralPermissionsPage">
+                    <div class="central-page-title">🔐 <span data-i18n="central.permissions">الصلاحيات</span></div>
+                    <div id="centralPermissionsList"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div style="text-align: center;">
+            <div class="loading-spinner"></div>
+            <div class="loading-text">جارٍ إعادة التعيين...</div>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/locales/ar.js"></script>
+    <script src="js/locales/en.js"></script>
+    <script>window.i18n.applyDom();</script>
+    <script type="module" src="js/firebase.js"></script>
+    <script type="module" src="js/cloud.js"></script>
+    <script defer src="js/data.js"></script>
+    <script defer src="js/app.js"></script>
+</body>
+</html>
