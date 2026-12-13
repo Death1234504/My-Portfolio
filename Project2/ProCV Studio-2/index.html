@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f8">
+  <title>ProCV Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="ProCV Studio home">
+        <span class="brand-mark">P</span>
+        <span>ProCV <b>Studio</b><small data-i18n="brandTag">مساحتك المهنية</small></span>
+      </a>
+      <div class="top-actions">
+        <label class="profile-select">
+          <span data-i18n="profile">النسخة</span>
+          <select id="profile-select" aria-label="Profile"></select>
+        </label>
+        <button id="new-profile" class="button button-quiet" data-i18n="newProfile">＋ نسخة جديدة</button>
+        <button id="language-toggle" class="button button-quiet" aria-label="Switch language">EN</button>
+        <span id="save-status" class="save-status"><i></i><span data-i18n="saved">محفوظ على جهازك</span></span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="editor-panel">
+        <div class="editor-heading">
+          <div>
+            <p class="eyebrow" data-i18n="workspaceLabel">مساحة العمل</p>
+            <h1 data-i18n="buildResume">ابنِ سيرتك الذاتية</h1>
+          </div>
+          <button id="undo" class="icon-button" title="Undo" aria-label="Undo">↶</button>
+          <button id="redo" class="icon-button" title="Redo" aria-label="Redo">↷</button>
+        </div>
+        <div class="toolbar">
+          <button id="smart-paste-open" class="button button-soft">✦ <span data-i18n="smartPaste">لصق ذكي</span></button>
+          <button id="sample-open" class="button button-soft">✧ <span data-i18n="sampleData">جرّب مثالًا</span></button>
+        </div>
+
+        <nav class="editor-tabs" aria-label="Editor tools">
+          <button class="editor-tab active" data-tab="content" data-i18n="contentTab">المحتوى</button>
+          <button class="editor-tab" data-tab="design" data-i18n="designTab">التصميم</button>
+          <button class="editor-tab" data-tab="insights" data-i18n="insightsTab">تحليل ATS</button>
+        </nav>
+
+        <section id="tab-content" class="tab-panel active">
+          <details class="form-section" open>
+            <summary><span class="summary-icon">01</span><span data-i18n="personalInfo">المعلومات الشخصية</span><span class="chevron">⌄</span></summary>
+            <div class="fields">
+              <label class="field"><span data-i18n="fullName">الاسم الكامل</span><input data-field="name" data-placeholder="namePlaceholder" placeholder="مثال: أحمد محمد" autocomplete="name"></label>
+              <label class="field"><span data-i18n="jobTitle">المسمى المهني</span><input data-field="title" data-placeholder="titlePlaceholder" placeholder="مثال: مطور واجهات أمامية"></label>
+              <div class="field-pair">
+                <label class="field"><span data-i18n="email">البريد الإلكتروني</span><input data-field="email" type="email" placeholder="name@email.com"></label>
+                <label class="field"><span data-i18n="phone">رقم الهاتف</span><input data-field="phone" placeholder="+20 100 000 0000"></label>
+              </div>
+              <label class="field"><span data-i18n="location">الموقع</span><input data-field="location" data-placeholder="locationPlaceholder" placeholder="القاهرة، مصر"></label>
+              <div class="field-pair">
+                <label class="field"><span data-i18n="linkedin">LinkedIn</span><input data-field="linkedin" placeholder="linkedin.com/in/you"></label>
+                <label class="field"><span data-i18n="portfolio">الموقع / Portfolio</span><input data-field="website" data-placeholder="portfolioPlaceholder" placeholder="yourportfolio.com"></label>
+              </div>
+              <label class="field"><span data-i18n="summary">نبذة مهنية</span><textarea data-field="summary" data-placeholder="summaryPlaceholder" rows="4" placeholder="اكتب نبذة مختصرة عن خبرتك وأبرز نقاط قوتك..."></textarea><small class="field-hint" id="summary-count"></small></label>
+            </div>
+          </details>
+
+          <details class="form-section" open>
+            <summary><span class="summary-icon">02</span><span data-i18n="experience">الخبرات العملية</span><span class="chevron">⌄</span></summary>
+            <div class="fields">
+              <label class="field"><span data-i18n="experienceHint">خبرة واحدة في كل سطر</span><textarea data-field="experience" data-placeholder="experiencePlaceholder" rows="5" placeholder="Senior Developer | شركة التقنية | 2022 – الآن&#10;قدت تطوير منصة زادت التحويلات بنسبة 30%"></textarea></label>
+              <div class="verb-tools"><span data-i18n="strongVerbs">أفعال قوية:</span><div id="verb-list"></div></div>
+            </div>
+          </details>
+
+          <details class="form-section">
+            <summary><span class="summary-icon">03</span><span data-i18n="education">التعليم</span><span class="chevron">⌄</span></summary>
+            <div class="fields"><label class="field"><span data-i18n="educationHint">مؤهل واحد في كل سطر</span><textarea data-field="education" data-placeholder="educationPlaceholder" rows="3" placeholder="بكالوريوس علوم الحاسب | جامعة القاهرة | 2022"></textarea></label></div>
+          </details>
+
+          <details class="form-section">
+            <summary><span class="summary-icon">04</span><span data-i18n="skills">المهارات</span><span class="chevron">⌄</span></summary>
+            <div class="fields"><label class="field"><span data-i18n="skillsHint">افصل بين المهارات بفاصلة</span><textarea data-field="skills" data-placeholder="skillsPlaceholder" rows="3" placeholder="JavaScript, React, التواصل، إدارة المشاريع"></textarea></label></div>
+          </details>
+
+          <details class="form-section">
+            <summary><span class="summary-icon">05</span><span data-i18n="projects">المشاريع</span><span class="chevron">⌄</span></summary>
+            <div class="fields"><label class="field"><span data-i18n="projectsHint">مشروع واحد في كل سطر</span><textarea data-field="projects" data-placeholder="projectsPlaceholder" rows="3" placeholder="منصة تجارة إلكترونية | طورت واجهة تخدم 10 آلاف مستخدم"></textarea></label></div>
+          </details>
+
+          <details class="form-section">
+            <summary><span class="summary-icon">06</span><span data-i18n="otherSections">أقسام إضافية</span><span class="chevron">⌄</span></summary>
+            <div class="fields">
+              <label class="field"><span data-i18n="certifications">الشهادات (كل شهادة بسطر)</span><textarea data-field="certifications" rows="2"></textarea></label>
+              <label class="field"><span data-i18n="languages">اللغات (كل لغة بسطر)</span><textarea data-field="languages" rows="2"></textarea></label>
+            </div>
+          </details>
+          <div class="section-order-box">
+            <div class="order-title"><b data-i18n="sectionOrder">ترتيب الأقسام</b><small data-i18n="dragHint">اسحب لإعادة الترتيب</small></div>
+            <ul id="section-order" class="section-order"></ul>
+          </div>
+        </section>
+
+        <section id="tab-design" class="tab-panel">
+          <div class="panel-card">
+            <h2 data-i18n="documentSetup">إعدادات المستند</h2>
+            <label class="field"><span data-i18n="documentLanguage">لغة السيرة الذاتية</span><select id="doc-language"><option value="en">English · LTR</option><option value="ar">العربية · RTL</option></select></label>
+            <label class="field"><span data-i18n="paperSize">حجم الورق</span><select id="paper-size"><option value="A4">A4 · 210 × 297 mm</option><option value="Letter">US Letter · 8.5 × 11 in</option></select></label>
+            <label class="field"><span data-i18n="template">القالب</span><select id="template"><option value="harvard">Harvard · Classic</option><option value="tech">Tech · Modern</option><option value="split">Split · Sidebar</option><option value="swiss">Swiss · Minimal</option><option value="academic">Academic · Formal</option><option value="creative">Creative · Bold</option></select></label>
+            <div class="field-pair">
+              <label class="field"><span data-i18n="accentColor">اللون الرئيسي</span><input id="accent-color" type="color" value="#3957d7"></label>
+              <label class="field"><span data-i18n="font">الخط</span><select id="font-family"><option value="Arial, sans-serif">Arial</option><option value="Georgia, serif">Georgia</option><option value="Tahoma, sans-serif">Tahoma</option><option value="Verdana, sans-serif">Verdana</option></select></label>
+            </div>
+            <label class="field"><span data-i18n="fontSize">حجم الخط</span><input id="font-size" type="range" min="9" max="12" step=".5" value="10.5"><small id="font-size-value">10.5 pt</small></label>
+            <label class="check-row"><input id="anonymize" type="checkbox"><span data-i18n="privacyMode">إخفاء بيانات التواصل في المعاينة</span></label>
+            <label class="field"><span data-i18n="qrLink">رابط Portfolio لإضافة QR Code</span><input id="qr-url" aria-describedby="qr-status" placeholder="https://portfolio.example"><small id="qr-status" class="qr-status"></small></label>
+            <button id="fit-page" class="button button-primary full-width" data-i18n="fitPage">ضغط في صفحة واحدة</button>
+            <button id="reset-fit" class="button button-quiet full-width" data-i18n="resetFit">إعادة ضبط كثافة الصفحة</button>
+          </div>
+          <div class="panel-card">
+            <h2 data-i18n="jobTracker">متتبع الوظائف</h2>
+            <div class="tracker-form">
+              <input id="tracker-company" placeholder="الشركة" data-placeholder="company">
+              <input id="tracker-role" placeholder="المسمى الوظيفي" data-placeholder="role">
+              <button id="tracker-add" class="button button-primary" data-i18n-aria="addJob" aria-label="Add job">＋</button>
+            </div>
+            <div id="tracker-list" class="tracker-list"></div>
+          </div>
+        </section>
+
+        <section id="tab-insights" class="tab-panel">
+          <div class="panel-card matcher-card">
+            <span class="card-icon">⌕</span>
+            <h2 data-i18n="jobMatcher">مطابقة إعلان الوظيفة</h2>
+            <p data-i18n="matcherDesc">الصق وصف الوظيفة لمعرفة مدى توافق سيرتك والكلمات المفتاحية الناقصة.</p>
+            <textarea id="job-description" data-placeholder="jobDescriptionPlaceholder" rows="7" placeholder="الصق وصف الوظيفة هنا..."></textarea>
+            <button id="match-job" class="button button-primary full-width" data-i18n="analyzeJob">حلّل التوافق</button>
+            <div id="match-result"></div>
+          </div>
+          <div class="panel-card">
+            <span class="card-icon">✓</span>
+            <h2 data-i18n="atsAudit">فحص جودة السيرة</h2>
+            <p data-i18n="auditDesc">ملاحظات محلية لمساعدتك على تحسين وضوح سيرتك.</p>
+            <div id="audit-results" class="audit-results"></div>
+          </div>
+        </section>
+      </aside>
+
+      <section class="preview-panel">
+        <div class="preview-toolbar">
+          <div class="document-switcher" role="tablist">
+            <button class="doc-tab active" data-doc="resume" data-i18n="resumeDoc">السيرة الذاتية</button>
+            <button class="doc-tab" data-doc="coverLetter" data-i18n="coverDoc">خطاب التغطية</button>
+            <button class="doc-tab" data-doc="references" data-i18n="referencesDoc">المراجع</button>
+            <button class="doc-tab" data-doc="vcard" data-i18n="vcardDoc">بطاقة رقمية</button>
+          </div>
+          <div class="preview-actions">
+            <span id="page-count" class="page-count">صفحة واحدة</span>
+            <button id="print-document" class="button button-primary">↓ <span data-i18n="downloadPdf">طباعة / PDF</span></button>
+            <button id="download-doc" class="button button-quiet" data-i18n="downloadDoc">تحميل</button>
+          </div>
+        </div>
+        <div class="document-extra" id="document-extra"></div>
+        <div class="paper-stage">
+          <div id="paper-canvas" class="paper template-harvard" aria-live="polite"></div>
+        </div>
+        <div class="preview-footer"><span>ProCV Studio</span><span data-i18n="localPrivacy">بياناتك محفوظة محليًا على هذا الجهاز</span></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="smart-paste-dialog" class="modal">
+    <form method="dialog" class="modal-header"><div><p class="eyebrow" data-i18n="smartPaste">لصق ذكي</p><h2 data-i18n="pasteOldCv">أضف سيرتك الحالية</h2></div><button class="icon-button" aria-label="Close">×</button></form>
+    <p data-i18n="pasteHint">الصق النص هنا، وسنحاول استخراج بيانات التواصل والأقسام المعروفة تلقائيًا. راجع النتيجة قبل اعتمادها.</p>
+    <textarea id="paste-input" data-placeholder="pastePlaceholder" rows="12" placeholder="الصق محتوى سيرتك الذاتية..."></textarea>
+    <div class="modal-actions"><button id="parse-paste" class="button button-primary" type="button" data-i18n="extractData">استخراج البيانات</button><button class="button button-quiet" value="cancel" data-i18n="cancel">إلغاء</button></div>
+  </dialog>
+
+  <dialog id="sample-dialog" class="modal sample-modal">
+    <form method="dialog" class="modal-header"><div><p class="eyebrow" data-i18n="sampleData">جرّب مثالًا</p><h2 data-i18n="chooseSample">اختر شخصية جاهزة</h2></div><button class="icon-button" aria-label="Close">×</button></form>
+    <div class="sample-list">
+      <button class="sample-option" data-sample="developer"><span>⌘</span><b data-i18n="sampleDev">مطور برمجيات</b><small data-i18n="sampleDevDesc">خبرة تقنية ومشاريع</small><i>←</i></button>
+      <button class="sample-option" data-sample="marketing"><span>↗</span><b data-i18n="sampleMarketing">مدير تسويق</b><small data-i18n="sampleMarketingDesc">استراتيجية ونمو</small><i>←</i></button>
+      <button class="sample-option" data-sample="design"><span>✳</span><b data-i18n="sampleDesign">مصمم واجهات</b><small data-i18n="sampleDesignDesc">تصميم وتجربة مستخدم</small><i>←</i></button>
+      <button class="sample-option" data-sample="graduate"><span>✧</span><b data-i18n="sampleGraduate">حديث تخرج</b><small data-i18n="sampleGraduateDesc">تعليم ومشاريع أكاديمية</small><i>←</i></button>
+    </div>
+  </dialog>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
