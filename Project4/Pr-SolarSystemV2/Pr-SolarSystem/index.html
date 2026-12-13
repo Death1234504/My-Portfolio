@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b14">
+  <meta name="description" data-i18n-content="metaDescription" content="استكشف النظام الشمسي بتجربة تفاعلية ثلاثية الأبعاد.">
+  <title data-i18n="pageTitle">استكشف النظام الشمسي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="device-switcher" role="group" aria-label="اختر نوع الشاشة" data-i18n-aria="devicePreview">
+    <span data-i18n="previewOn">معاينة على</span>
+    <button class="device-option active" type="button" data-device="laptop" aria-pressed="true">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="10" rx="1.5"></rect><path d="M1.5 16h17l-1.5-3H3z"></path></svg>
+      <span data-i18n="laptop">حاسوب محمول</span>
+    </button>
+    <button class="device-option" type="button" data-device="phone" aria-pressed="false">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="1.8" width="10" height="16.4" rx="2"></rect><path d="M8.5 4h3"></path><circle cx="10" cy="15.7" r=".6"></circle></svg>
+      <span data-i18n="phone">هاتف</span>
+    </button>
+  </div>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="استكشف النظام الشمسي" data-i18n-aria="brandHome">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-name" data-i18n="brandName">النظام الشمسي</span>
+      </a>
+      <nav class="main-nav" aria-label="التنقل الرئيسي" data-i18n-aria="mainNavigation">
+        <a class="nav-link active" href="#explore" data-i18n="navExplore">استكشف</a>
+        <a class="nav-link" href="#planets" data-i18n="navPlanets">الكواكب</a>
+        <a class="nav-link" href="#about" data-i18n="navAbout">عن النظام الشمسي</a>
+      </nav>
+      <div class="top-actions">
+        <span class="live-status"><span></span><span data-i18n="liveSimulation">محاكاة مباشرة</span></span>
+        <button class="language-button" id="languageToggle" type="button" aria-label="التبديل إلى الإنجليزية" title="التبديل إلى الإنجليزية">العربية</button>
+        <button class="icon-button help-button" id="helpButton" type="button" aria-label="مساعدة" title="مساعدة" data-i18n-aria="help" data-i18n-title="help">?</button>
+      </div>
+    </header>
+
+    <main id="explore">
+      <section class="intro">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="introEyebrow">رحلتك تبدأ من هنا</span></div>
+          <h1 data-i18n="introTitle">اكتشف عالمنا الشمسي</h1>
+          <p data-i18n="introDescription">من دفء الشمس إلى أطراف نبتون الباردة، استكشف بيتنا الكوني كما لم تره من قبل.</p>
+        </div>
+        <div class="date-card">
+          <span class="date-icon" aria-hidden="true">◷</span>
+          <span><small data-i18n="currentDate">التاريخ الحالي</small><strong id="currentDateValue">—</strong></span>
+        </div>
+      </section>
+
+      <section class="explorer-card" aria-label="خريطة تفاعلية للنظام الشمسي" data-i18n-aria="solarMap">
+        <div class="explorer-toolbar">
+          <div class="view-label"><span class="view-dot"></span><span id="viewTitle">النظام الشمسي</span></div>
+          <div class="explorer-controls">
+            <div class="view-tabs" role="tablist" aria-label="اختر المشهد" data-i18n-aria="chooseView">
+              <button class="view-tab active" type="button" role="tab" data-view="system" aria-selected="true" data-i18n="solarSystem">النظام الشمسي</button>
+              <button class="view-tab" type="button" role="tab" data-view="sky" aria-selected="false" data-i18n="skyObservatory">مرصد السماء</button>
+            </div>
+            <div class="scene-modes" role="group" aria-label="نمط عرض الكواكب" data-i18n-aria="planetDisplayMode">
+              <button class="scene-mode" type="button" data-scene="orrery" aria-pressed="false" data-i18n="orbital">مداري</button>
+              <button class="scene-mode" type="button" data-scene="realistic" aria-pressed="false" data-i18n="realistic">واقعي</button>
+              <button class="scene-mode active" type="button" data-scene="3d" aria-pressed="true" data-i18n="threeDimensional">ثلاثي الأبعاد</button>
+            </div>
+            <div class="toolbar-actions">
+              <button class="tool-button" id="orbitsButton" type="button" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="10" rx="8" ry="4.3"></ellipse><circle cx="10" cy="10" r="1.5"></circle></svg><span data-i18n="orbits">المدارات</span></button>
+              <button class="tool-button" id="labelsButton" type="button" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.5h12M4 10h8M4 14.5h10"></path></svg><span data-i18n="labels">التسميات</span></button>
+              <button class="tool-button experiment-toggle" id="experimentToggle" type="button" aria-pressed="false" aria-controls="experimentPanel" data-i18n-aria="experimentMode" title="جرّب النظام" data-i18n-title="experimentMode"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3h6M8 3v5l-4.5 7.1A1.9 1.9 0 0 0 5.1 18h9.8a1.9 1.9 0 0 0 1.6-2.9L12 8V3M6.7 13h6.6"></path><circle cx="9" cy="15.5" r=".6"></circle></svg><span data-i18n="experimentMode">جرّب النظام</span></button>
+              <div class="body-menu-wrap">
+                <button class="tool-button" id="bodyMenuButton" type="button" aria-expanded="false" aria-pressed="false" aria-controls="bodyOptions" aria-label="إظهار الأقمار والأجرام الإضافية" data-i18n-aria="bodyOptionsLabel" title="الأقمار والأجرام الإضافية" data-i18n-title="bodyOptionsLabel">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"></circle><ellipse cx="10" cy="10" rx="9" ry="3.2" transform="rotate(-24 10 10)"></ellipse><circle cx="15.7" cy="6.1" r="1"></circle></svg>
+                  <span data-i18n="bodyOptionsLabel">الأقمار والأجرام</span>
+                </button>
+                <div class="body-options" id="bodyOptions" hidden>
+                  <label><input id="showMoons" type="checkbox"><span data-i18n="showMoons">الأقمار الطبيعية</span></label>
+                  <label><input id="showDwarfs" type="checkbox"><span data-i18n="showDwarfs">الكواكب القزمة</span></label>
+                  <label><input id="showSatellites" type="checkbox"><span data-i18n="showSatellites">الأقمار الصناعية</span></label>
+                  <small data-i18n="scaleNote">الأحجام والمسارات تقريبية ومكبّرة لتظهر بوضوح.</small>
+                  <small data-i18n="surfaceNote">خرائط الأجرام الصغيرة تمثيل بصري؛ NASA Eyes يعرض صور المهمات.</small>
+                </div>
+              </div>
+              <span class="toolbar-divider"></span>
+              <button class="tool-button fullscreen-button" id="fullscreenButton" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3.5H3.5V7M13 3.5h3.5V7M3.5 13v3.5H7M16.5 13v3.5H13"></path></svg><span data-i18n="fullscreen">ملء الشاشة</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="universe">
+          <canvas id="solarCanvas" aria-label="محاكاة تفاعلية للسماء والكواكب" data-i18n-aria="solarCanvas"></canvas>
+          <canvas id="space3dCanvas" aria-label="مشهد ثلاثي الأبعاد للنظام الشمسي، اسحب لتدويره" data-i18n-aria="solarCanvas3d" hidden></canvas>
+          <div class="canvas-vignette" aria-hidden="true"></div>
+          <div class="canvas-caption" id="canvasCaption"><span class="caption-icon">✦</span> اسحب لتدوير المشهد · عجلة الفأرة للتكبير</div>
+          <div class="scale-control" aria-label="التحكم بالتكبير" data-i18n-aria="zoomControls">
+            <button id="zoomIn" type="button" aria-label="تكبير" data-i18n-aria="zoomIn">+</button>
+            <span id="zoomValue">١٠٠٪</span>
+            <button id="zoomOut" type="button" aria-label="تصغير" data-i18n-aria="zoomOut">−</button>
+            <button id="resetView" class="reset-button" type="button" aria-label="إعادة ضبط العرض" title="إعادة ضبط" data-i18n-aria="resetView" data-i18n-title="resetView">↺</button>
+          </div>
+          <div class="selected-toast" id="selectedToast" aria-live="polite"></div>
+          <aside class="experiment-panel" id="experimentPanel" aria-label="مختبر النظام الشمسي" hidden>
+            <header class="experiment-panel-header">
+              <div><small data-i18n="experimentTitle">مختبر النظام الشمسي</small><h3 id="experimentPanelTitle">—</h3></div>
+              <button id="closeExperiment" type="button" aria-label="إغلاق المختبر" data-i18n-aria="closeExperiment">×</button>
+            </header>
+            <button class="experiment-star-summary" id="experimentStarButton" type="button" aria-haspopup="dialog">
+              <span class="experiment-star-dot" id="experimentStarDot" aria-hidden="true"></span>
+              <span><small data-i18n="selectedStar">النجم المركزي</small><strong id="experimentStarName">الشمس</strong><small id="experimentStarMass">١ كتلة شمسية</small></span>
+              <span class="experiment-change-star" data-i18n="changeStar">اختيار نجم مركزي</span>
+            </button>
+            <div class="experiment-star-stats" id="experimentStarStats"></div>
+            <p class="experiment-assumptions" data-i18n="experimentAssumptions">نموذج كبلري مبسّط...</p>
+            <p class="experiment-hint"><a id="experimentPhysicsSource" href="https://science.nasa.gov/solar-system/orbits-and-keplers-laws/" target="_blank" rel="noopener noreferrer"></a></p>
+
+            <section class="experiment-body-editor" id="experimentBodyEditor">
+              <h4 data-i18n="bodyEditorTitle">تجربة على الكوكب</h4>
+              <p id="experimentNoSelection" data-i18n="choosePlanetHint">انقر على كوكب في المشهد لفتح إعداداته هنا.</p>
+              <div class="experiment-fields" id="experimentFields" hidden>
+                <label><span data-i18n="planetMass">كتلة الكوكب (كتل أرضية)</span><input id="experimentPlanetMass" type="number" min="0.000001" max="100000" step="any"></label>
+                <label><span data-i18n="planetDiameter">قطر الكوكب (كم)</span><input id="experimentPlanetDiameter" type="number" min="100" max="1000000" step="any"></label>
+                <label><span data-i18n="semiMajorAxis">نصف المحور الأكبر (AU)</span><input id="experimentPlanetAxis" type="number" min="0.02" max="100" step="any"></label>
+                <div class="experiment-result"><span data-i18n="currentOrbitalPeriod">مدة المدار المحسوبة</span><strong id="experimentPeriodValue">—</strong></div>
+                <div class="experiment-result"><span data-i18n="receivedEnergy">الإشعاع عند المدار</span><strong id="experimentFluxValue">—</strong></div>
+                <button class="experiment-primary" id="applyExperimentChanges" type="button" data-i18n="applyExperimentChanges">تطبيق التغييرات</button>
+                <label><span data-i18n="swapOrbitTitle">تبديل المدار مع كوكب آخر</span><select id="experimentSwapTarget"></select></label>
+                <button class="experiment-secondary" id="swapExperimentOrbit" type="button" data-i18n="swapOrbit">بدّل المدار</button>
+              </div>
+              <small class="experiment-hint" data-i18n="editSourceNote">الحساب المداري يستخدم قانون كبلر؛ تغيّر القطر للرسم فقط.</small>
+            </section>
+
+            <section class="experiment-companion-editor">
+              <h4 data-i18n="companionTitle">إضافة قمر أو قمر صناعي</h4>
+              <label><span data-i18n="companionType">نوع الجسم</span><select id="experimentCompanionType"><option value="moon" data-i18n="naturalCompanion">قمر طبيعي تجريبي</option><option value="satellite" data-i18n="artificialCompanion">قمر صناعي تجريبي</option></select></label>
+              <div class="experiment-fields">
+                <label><span data-i18n="companionDistance">المسافة من مركز الكوكب (كم)</span><input id="experimentCompanionDistance" type="number" min="1" max="100000000" value="384400" step="any"></label>
+                <label id="experimentCompanionMassField"><span data-i18n="companionMass">كتلة القمر (كتل أرضية)</span><input id="experimentCompanionMass" type="number" min="0" max="100" value="0.0123" step="any"></label>
+                <label><span data-i18n="companionDiameter">القطر (كم)</span><input id="experimentCompanionDiameter" type="number" min="0.01" max="100000" value="3474" step="any"></label>
+                <div class="experiment-result"><span data-i18n="companionPeriod">مدته المدارية المحسوبة</span><strong id="experimentCompanionPeriod">—</strong></div>
+                <button class="experiment-primary" id="addExperimentCompanion" type="button" data-i18n="addCompanion">أضف إلى التجربة</button>
+              </div>
+              <small class="experiment-hint" data-i18n="experimentRangeNote">تُفحص مدارات الأجسام المضافة...</small>
+              <small class="experiment-hint" id="experimentCompanionModelNote"></small>
+              <div class="experiment-companion-list" id="experimentCompanionList"></div>
+            </section>
+
+            <section class="experiment-date-editor">
+              <label for="experimentDateTime" data-i18n="dateTimeLabel">تاريخ ووقت بداية العرض</label>
+              <input id="experimentDateTime" type="datetime-local">
+              <button class="experiment-secondary" id="setExperimentDate" type="button" data-i18n="setExperimentDate">اعتماد التاريخ</button>
+            </section>
+          </aside>
+        </div>
+
+        <div class="star-chooser" id="starChooser" role="dialog" aria-modal="true" aria-labelledby="starChooserTitle" hidden>
+          <div class="star-chooser-card">
+            <header><div><small data-i18n="changeStar">اختيار نجم مركزي</small><h3 id="starChooserTitle" data-i18n="starGalleryTitle">اختر نجمًا بعد معاينة صورته</h3></div><button id="closeStarChooser" type="button" aria-label="إغلاق">×</button></header>
+            <div class="star-gallery" id="starGallery"></div>
+            <section class="star-preview" id="starPreview" hidden>
+              <img id="starPreviewImage" alt="" />
+              <div><small id="starPreviewClass"></small><h4 id="starPreviewName"></h4><p id="starPreviewStats"></p><p id="starPreviewDescription"></p>
+                <div class="star-preview-links"><a id="starDataSource" target="_blank" rel="noopener noreferrer" data-i18n="starDataCredit">مصدر بيانات النجم</a><a id="starImageSource" target="_blank" rel="noopener noreferrer" data-i18n="imageCredit">مصدر الصورة</a></div>
+                <button class="experiment-primary" id="confirmExperimentStar" type="button" data-i18n="useStar" disabled>اعتمد هذا النجم</button>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <section class="object-info" id="objectInfo" hidden aria-live="polite">
+          <button class="object-info-toggle" id="objectInfoToggle" type="button" aria-expanded="false" aria-controls="objectInfoContent">
+            <span class="object-info-orb" id="objectInfoOrb" aria-hidden="true"></span>
+            <span class="object-info-heading"><small id="objectInfoType"></small><strong id="objectInfoName"></strong></span>
+            <span class="object-info-action" id="objectInfoAction" data-i18n="showObjectInfo">اعرض معلومات هذا الجسم</span>
+            <span class="object-info-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="object-info-content" id="objectInfoContent" hidden>
+            <p id="objectInfoFact"></p>
+            <dl class="object-info-stats" id="objectInfoStats"></dl>
+            <div class="object-info-links">
+              <a id="objectInfoSource" href="https://science.nasa.gov/solar-system/solar-system-facts/" target="_blank" rel="noopener noreferrer" data-i18n="trustedSource">مصدر موثوق: ناسا</a>
+              <a href="https://eyes.nasa.gov/apps/solar-system/" target="_blank" rel="noopener noreferrer" data-i18n="exploreInNasaEyes">استكشفه في NASA Eyes</a>
+            </div>
+          </div>
+        </section>
+
+        <div class="timeline">
+          <button class="play-button" id="playButton" type="button" aria-label="إيقاف المحاكاة" title="إيقاف أو تشغيل" data-i18n-aria="pauseSimulation" data-i18n-title="playPause"><span class="pause-icon"></span></button>
+          <div class="timeline-track">
+            <div class="timeline-heading"><span data-i18n="cosmicTime">الزمن الكوني</span><span class="speed-label"><span data-i18n="speed">السرعة</span> <strong id="speedValue">١×</strong></span></div>
+            <input id="speedSlider" type="range" min="0" max="5" step="1" value="1" aria-label="سرعة حركة الكواكب" data-i18n-aria="planetSpeed">
+            <div class="timeline-labels"><span data-i18n="slower">أبطأ</span><span data-i18n="now">الآن</span><span data-i18n="faster">أسرع</span></div>
+          </div>
+          <div class="simulation-clock"><span data-i18n="simulationDate">تاريخ المحاكاة</span><strong id="simulationDateValue">—</strong><button id="nowButton" type="button" data-i18n="now">الآن</button></div>
+          <div class="time-note"><span class="orbit-icon">⟳</span><span id="timeNote">يوم محاكى لكل ثانية عند ١×<br><small>تتغير المواقع مع التاريخ والسرعة</small></span></div>
+        </div>
+      </section>
+
+      <section class="planet-section" id="planets">
+        <div class="section-heading">
+          <div><h2 data-i18n="neighborsHeading">جيراننا في الفضاء</h2><p data-i18n="choosePlanet">اختر كوكبًا لتبدأ استكشافه</p></div>
+          <div class="section-actions">
+            <button class="compare-toggle" id="compareToggle" type="button" aria-expanded="false" data-i18n="comparePlanets">قارن الكواكب</button>
+            <button class="text-button" id="allPlanetsButton" type="button"><span data-i18n="explorePlanets">استكشف الكواكب</span><span aria-hidden="true">←</span></button>
+          </div>
+        </div>
+        <section class="comparison-panel" id="comparisonPanel" aria-labelledby="compareHeading" hidden>
+          <div class="compare-heading">
+            <div><h3 id="compareHeading" data-i18n="compareHeading">اختر من كوكبين إلى أربعة</h3><p data-i18n="compareInstructions">حدد الكواكب التي تريد مقارنتها.</p></div>
+            <span class="compare-count" id="compareCount">٠ / ٤</span>
+          </div>
+          <div class="compare-choices" id="compareChoices"></div>
+          <div class="compare-actions">
+            <button class="compare-run" id="compareRun" type="button" disabled data-i18n="showComparison">اعرض المقارنة</button>
+            <button class="compare-clear" id="compareClear" type="button" data-i18n="clearSelection">مسح الاختيار</button>
+          </div>
+          <div class="comparison-results" id="comparisonResults" hidden></div>
+        </section>
+        <article class="planet-detail" id="planetDetail" aria-live="polite">
+          <div class="detail-planet">
+            <span class="detail-orb" id="detailOrb" aria-hidden="true"></span>
+            <div><span class="detail-type" id="detailType">كوكب صخري</span><h3 id="detailName">الأرض</h3></div>
+          </div>
+          <p class="detail-fact" id="detailFact"></p>
+          <div class="detail-stats">
+            <div><span data-i18n="averageDistance">متوسط البعد عن الشمس</span><strong id="detailDistance"></strong></div>
+            <div><span data-i18n="diameter">القطر</span><strong id="detailDiameter"></strong></div>
+            <div><span data-i18n="orbitalPeriod">مدة الدوران حول الشمس</span><strong id="detailYear"></strong></div>
+            <div><span data-i18n="rotationPeriod">مدة الدوران حول المحور</span><strong id="detailDay"></strong></div>
+            <div><span data-i18n="gravity">الجاذبية</span><strong id="detailGravity"></strong></div>
+            <div><span data-i18n="meanTemperature">متوسط الحرارة</span><strong id="detailTemperature"></strong></div>
+            <div><span data-i18n="knownMoons">الأقمار المعروفة</span><strong id="detailMoons"></strong></div>
+            <div><span data-i18n="mass">الكتلة مقارنة بالأرض</span><strong id="detailMass"></strong></div>
+          </div>
+          <div class="detail-more">
+            <div><h4 data-i18n="aboutPlanet">نبذة عن الكوكب</h4><p id="detailDescription"></p></div>
+            <div><h4 data-i18n="atmosphere">الغلاف الجوي</h4><p id="detailAtmosphere"></p></div>
+            <a id="planetSource" href="https://science.nasa.gov/earth/facts/" target="_blank" rel="noopener noreferrer" data-i18n="nasaPlanetSource">مصدر المعلومات: حقائق ناسا عن الكواكب</a>
+          </div>
+          <button class="layers-toggle" id="layersToggle" type="button" aria-expanded="false">
+            <span aria-hidden="true">◉</span><span data-i18n="exploreLayers">استكشف الطبقات الداخلية</span><span class="layers-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="layer-explorer" id="layerExplorer" hidden>
+            <div class="layer-cutaway" id="layerCutaway" aria-label="رسم مقطعي لطبقات الكوكب" data-i18n-aria="planetLayers"></div>
+            <div class="layer-information">
+              <div class="layer-heading"><span><span data-i18n="composition">تركيب</span> <strong id="layerPlanetName">الأرض</strong></span><span data-i18n="chooseLayer">اختر طبقة</span></div>
+              <div class="layer-options" id="layerOptions"></div>
+              <p id="layerDescription"></p>
+            </div>
+          </div>
+        </article>
+        <div class="planet-list" id="planetList" role="list"></div>
+      </section>
+
+      <section class="about-strip" id="about">
+        <span class="about-star" aria-hidden="true">✦</span>
+        <div><strong data-i18n="didYouKnow">هل تعلم؟</strong><span data-i18n="sunlightTravel">يستغرق ضوء الشمس نحو ٨ دقائق و٢٠ ثانية ليصل إلى الأرض.</span></div>
+        <span class="about-source"><a href="https://science.nasa.gov/solar-system/planets/" target="_blank" rel="noopener noreferrer" data-i18n="nasaDataSource">بيانات الكواكب من ناسا</a> · <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener noreferrer" data-i18n="textureSource">مصدر صور الكواكب</a></span>
+      </section>
+    </main>
+    <footer><span class="footer-brand" data-i18n="brandName">النظام الشمسي</span><span data-i18n="footerTagline">صُنع بدافع الفضول الكوني <span class="footer-star">✦</span></span></footer>
+  </div>
+
+  <dialog class="help-dialog" id="helpDialog">
+    <button class="dialog-close" id="closeHelp" type="button" aria-label="إغلاق" data-i18n-aria="close">×</button>
+    <div class="dialog-orb" aria-hidden="true">✦</div>
+    <h2 data-i18n="helpHeading">رحلة ممتعة بين الكواكب</h2>
+    <p data-i18n="helpDescription">اسحب مشهد الكواكب لتدويره، واستخدم عجلة الفأرة للتقريب. اختر وضع العرض الثلاثي الأبعاد أو المداري أو الواقعي، أو انتقل إلى مرصد السماء. انقر على كوكب لعرض معلوماته وطبقاته، وحرّك شريط السرعة لتغيير الزمن المحاكى.</p>
+    <button class="dialog-confirm" id="gotIt" type="button" data-i18n="gotIt">حسنًا، لننطلق</button>
+  </dialog>
+</body>
+</html>

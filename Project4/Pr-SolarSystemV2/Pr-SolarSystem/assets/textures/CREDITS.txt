@@ -1,0 +1,16 @@
+Planet texture maps in this folder are from Solar System Scope:
+https://www.solarsystemscope.com/textures/
+
+The source page describes its equirectangular maps as based on NASA elevation and imagery data and says they can be used in 3D rendering.
+
+2k_moon.jpg is the Moon map from Solar System Scope, based on NASA elevation and imagery data and distributed under CC BY 4.0. Source: https://www.solarsystemscope.com/textures/
+
+The following satellite maps are JPL/Caltech mosaics made from spacecraft imagery. They are 1440×720 maps and may contain gaps or older imagery; the NASA/JPL source page documents the map and its spacecraft source:
+https://maps.jpl.nasa.gov/tmaps/jupiter.html (Io, Europa, Ganymede, Callisto)
+https://maps.jpl.nasa.gov/tmaps/saturn.html (Enceladus)
+Local files: jpl_io.jpg, jpl_europa.jpg, jpl_ganymede.jpg, jpl_callisto.jpg, jpl_enceladus.jpg
+
+nasa_pluto_color_map.jpg is NASA/JHUAPL/SWRI's New Horizons global color mosaic, published by NASA at https://science.nasa.gov/resource/pluto-global-color-map/. Unmapped areas are black in the source map.
+
+star_proxima.jpg is a NASA/ESA Hubble Space Telescope image of Proxima Centauri. Source and image credit: https://science.nasa.gov/asset/hubble/proxima-centauri/.
+star_sirius.jpg is an ESA/Hubble image of Sirius A and Sirius B. Source and image credit: https://www.esa.int/media/hubble-image-of-sirius-a-the-brightest-star-in-our-nighttime-sky.
