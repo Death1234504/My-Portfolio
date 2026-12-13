@@ -1,0 +1,481 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ShopSettings {
+  id                     String   @id @default("store")
+  name                   String
+  logoUrl                String?
+  defaultLocale          String   @default("ar")
+  currency               String   @default("EGP")
+  contactEmail           String?
+  contactPhone           String?
+  taxEnabled             Boolean  @default(false)
+  taxRate                Decimal  @default(0) @db.Decimal(5, 2)
+  defaultShippingCost    Decimal  @default(0) @db.Decimal(12, 2)
+  freeShippingThreshold  Decimal? @db.Decimal(12, 2)
+  codEnabled             Boolean  @default(true)
+  shippingPolicy         String?
+  returnPolicy           String?
+  showBlog               Boolean  @default(false)
+  showReviews            Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
+
+enum AdminRole {
+  OWNER
+  MANAGER
+  SALES
+  INVENTORY
+  ACCOUNTANT
+}
+
+model AdminUser {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  role         AdminRole      @default(OWNER)
+  active       Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  sessions     AdminSession[]
+  orderHistory OrderStatusHistory[]
+  orderNotes   OrderInternalNote[]
+  auditLogs    AuditLog[]
+}
+
+model AdminSession {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  adminId   String
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([expiresAt])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  nameAr    String
+  nameEn    String
+  nameFr    String
+  slug      String    @unique
+  parentId  String?
+  sortOrder Int       @default(0)
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  products  Product[]
+  parent    Category? @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Category[] @relation("CategoryTree")
+  couponLinks CouponCategory[]
+
+  @@index([parentId, sortOrder])
+}
+
+model Product {
+  id          String    @id @default(cuid())
+  slug        String?   @unique
+  nameAr      String
+  nameEn      String
+  nameFr      String
+  description String?
+  imageUrl    String?
+  price       Decimal   @db.Decimal(12, 2)
+  compareAtPrice Decimal? @db.Decimal(12, 2)
+  sku         String?   @unique
+  stock       Int       @default(0)
+  active      Boolean   @default(true)
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  orderItems  OrderItem[]
+  images      ProductImage[]
+  reviews     ProductReview[]
+  couponLinks CouponProduct[]
+  seoTitle    String?
+  seoDescription String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([active, createdAt])
+  @@index([categoryId])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  url       String
+  altText   String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+}
+
+model Customer {
+  id           String            @id @default(cuid())
+  name         String
+  email        String            @unique
+  passwordHash String
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  sessions     CustomerSession[]
+  addresses    CustomerAddress[]
+  orders       Order[]
+  returns      ReturnRequest[]
+  reviews      ProductReview[]
+  redemptions  CouponRedemption[]
+  coupons      Coupon[]
+}
+
+model CustomerSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  customerId String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  customer  Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([expiresAt])
+}
+
+model CustomerAddress {
+  id           String   @id @default(cuid())
+  customerId   String
+  label        String   @default("Home")
+  fullName     String
+  phone        String
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  governorate  String
+  postalCode   String?
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  COD
+  PAYMOB
+  STRIPE
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum CouponType {
+  PERCENTAGE
+  FIXED
+  FREE_SHIPPING
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  RECEIVED
+  REFUNDED
+}
+
+model Order {
+  id              String        @id @default(cuid())
+  orderNumber     String        @unique
+  customerId      String
+  status          OrderStatus   @default(PENDING)
+  paymentMethod   PaymentMethod @default(COD)
+  paymentStatus   PaymentStatus @default(PENDING)
+  paymentReference String?      @unique
+  subtotal        Decimal       @db.Decimal(12, 2)
+  shippingCost    Decimal       @default(0) @db.Decimal(12, 2)
+  taxAmount       Decimal       @default(0) @db.Decimal(12, 2)
+  discountAmount  Decimal       @default(0) @db.Decimal(12, 2)
+  total           Decimal       @default(0) @db.Decimal(12, 2)
+  currency        String
+  couponId        String?
+  shippingName   String
+  shippingPhone  String
+  addressLine1   String
+  addressLine2   String?
+  city            String
+  governorate     String
+  postalCode      String?
+  customerNote    String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  customer        Customer      @relation(fields: [customerId], references: [id])
+  items           OrderItem[]
+  coupon          Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  shippingCarrierId String?
+  shippingCarrier ShippingCarrier? @relation(fields: [shippingCarrierId], references: [id], onDelete: SetNull)
+  shippingRateId  String?
+  shippingRate    ShippingRate? @relation(fields: [shippingRateId], references: [id], onDelete: SetNull)
+  trackingNumber  String?
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  history         OrderStatusHistory[]
+  internalNotes   OrderInternalNote[]
+  returns         ReturnRequest[]
+  invoice         Invoice?
+  redemption      CouponRedemption?
+  reviews         ProductReview[]
+
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  productId   String?
+  productName String
+  sku         String?
+  unitPrice   Decimal  @db.Decimal(12, 2)
+  quantity    Int
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  returnItems ReturnItem[]
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model OrderStatusHistory {
+  id           String      @id @default(cuid())
+  orderId      String
+  actorAdminId String?
+  fromStatus   OrderStatus?
+  toStatus     OrderStatus
+  note         String?
+  createdAt    DateTime    @default(now())
+  order        Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actorAdmin   AdminUser?  @relation(fields: [actorAdminId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+}
+
+model OrderInternalNote {
+  id           String   @id @default(cuid())
+  orderId      String
+  actorAdminId String?
+  body         String
+  createdAt    DateTime @default(now())
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actorAdmin   AdminUser? @relation(fields: [actorAdminId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+}
+
+model ShippingCarrier {
+  id                   String   @id @default(cuid())
+  name                 String
+  trackingUrlTemplate  String?
+  active               Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  orders               Order[]
+  rates                ShippingRate[]
+}
+
+model ShippingRate {
+  id         String          @id @default(cuid())
+  governorate String
+  city       String?
+  price      Decimal         @db.Decimal(12, 2)
+  carrierId  String?
+  active     Boolean         @default(true)
+  carrier    ShippingCarrier? @relation(fields: [carrierId], references: [id], onDelete: SetNull)
+  orders     Order[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([governorate, city, active])
+}
+
+model Coupon {
+  id                  String       @id @default(cuid())
+  code                String       @unique
+  type                CouponType
+  value               Decimal      @default(0) @db.Decimal(12, 2)
+  startsAt            DateTime?
+  endsAt              DateTime?
+  minimumOrder        Decimal?     @db.Decimal(12, 2)
+  maximumUses         Int?
+  maximumUsesPerCustomer Int       @default(1)
+  totalUses           Int          @default(0)
+  customerId          String?
+  active              Boolean      @default(true)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  customer            Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  orders              Order[]
+  redemptions         CouponRedemption[]
+  products            CouponProduct[]
+  categories          CouponCategory[]
+
+  @@index([active, startsAt, endsAt])
+}
+
+model CouponRedemption {
+  id         String   @id @default(cuid())
+  couponId   String
+  customerId String
+  orderId    String   @unique
+  createdAt  DateTime @default(now())
+  coupon     Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([couponId, customerId])
+}
+
+model CouponProduct {
+  couponId  String
+  productId String
+  coupon    Coupon  @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([couponId, productId])
+}
+
+model CouponCategory {
+  couponId   String
+  categoryId String
+  coupon     Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([couponId, categoryId])
+}
+
+model ReturnRequest {
+  id             String       @id @default(cuid())
+  orderId        String
+  customerId     String
+  status         ReturnStatus @default(REQUESTED)
+  reason         String
+  customerNote   String?
+  adminNote      String?
+  restockedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  order          Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items          ReturnItem[]
+
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
+}
+
+model ReturnItem {
+  id              String       @id @default(cuid())
+  returnRequestId String
+  orderItemId     String
+  quantity        Int
+  returnRequest   ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+  orderItem       OrderItem     @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@unique([returnRequestId, orderItemId])
+}
+
+model ProductReview {
+  id         String   @id @default(cuid())
+  productId  String
+  customerId String
+  orderId    String
+  rating     Int
+  comment    String?
+  imageUrls  String[] @default([])
+  approved   Boolean  @default(false)
+  adminReply String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, customerId])
+  @@index([productId, approved, createdAt])
+}
+
+model Invoice {
+  id             String   @id @default(cuid())
+  invoiceNumber  String   @unique
+  orderId        String   @unique
+  sellerName     String
+  sellerEmail    String?
+  buyerName      String
+  buyerEmail     String
+  currency       String
+  subtotal       Decimal  @db.Decimal(12, 2)
+  taxAmount      Decimal  @db.Decimal(12, 2)
+  total          Decimal  @db.Decimal(12, 2)
+  createdAt      DateTime @default(now())
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model InvoiceCounter {
+  id      String @id @default("store")
+  current Int    @default(0)
+}
+
+model StorePage {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  titleAr     String
+  titleEn     String
+  titleFr     String
+  contentAr   String
+  contentEn   String
+  contentFr   String
+  published   Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+}
+
+model AuditLog {
+  id           String    @id @default(cuid())
+  actorAdminId String?
+  actorEmail   String?
+  action       String
+  entityType   String
+  entityId     String
+  details      Json?
+  createdAt    DateTime  @default(now())
+  actorAdmin   AdminUser? @relation(fields: [actorAdminId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorAdminId, createdAt])
+}
+
+model RateLimitEntry {
+  key       String   @id
+  attempts  Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
+}
