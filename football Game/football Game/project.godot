@@ -1,0 +1,4 @@
+[gd_resource type="ConfigFile" load_steps=2 format=2]
+
+[application]
+config/name="GodotFootball"
